@@ -9,11 +9,11 @@ import androidx.room.Transaction
 import androidx.room.Update
 import androidx.sqlite.db.SimpleSQLiteQuery
 import androidx.sqlite.db.SupportSQLiteQuery
-import app.podkast.api.db.model.PodcastEpisodeBundle
-import app.podkast.api.db.model.PodcastEpisodeDownloadModel
-import app.podkast.api.db.model.PodcastEpisodeDownloadState
-import app.podkast.api.db.model.PodcastEpisodeModel
-import app.podkast.api.db.model.PodcastEpisodePlayStateModel
+import app.podkast.api.db.model.episode.PodcastEpisodeBundle
+import app.podkast.api.db.model.episode.PodcastEpisodeDownloadModel
+import app.podkast.api.db.model.episode.PodcastEpisodeDownloadState
+import app.podkast.api.db.model.episode.PodcastEpisodeModel
+import app.podkast.api.db.model.episode.PodcastEpisodePlayStateModel
 import kotlinx.coroutines.flow.Flow
 
 enum class PodcastEpisodesOrder(

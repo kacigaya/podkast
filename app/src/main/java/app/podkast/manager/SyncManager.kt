@@ -2,8 +2,9 @@ package app.podkast.manager
 
 import android.content.Context
 import app.podkast.SettingsRepository
-import app.podkast.api.sync.UnifiedSyncClient
-import app.podkast.api.sync.UnifiedSyncClientType
+import app.podkast.api.sync.SyncClient
+import app.podkast.api.sync.gpodder.GpodderClient
+import app.podkast.api.sync.nextcloud_gpodder.NextcloudGpodderClient
 import app.podkast.utils.getFriendlyDeviceName
 import kotlinx.coroutines.flow.first
 import java.util.UUID
@@ -13,24 +14,28 @@ class SyncManager {
     companion object {
         suspend fun createClient(
             settingsRepository: SettingsRepository
-        ): UnifiedSyncClient {
-            val type = settingsRepository.sync.type.first()
+        ): SyncClient {
+            val sync = settingsRepository.sync
 
-            return UnifiedSyncClient(
-                type = when(type) {
-                    "gpodder" -> UnifiedSyncClientType.GPODDER
-                    "nextcloud" -> UnifiedSyncClientType.NEXTCLOUD_GPODDER
-                    else -> throw Exception("invalid sync type")
-                },
+            return when(sync.type.first()) {
+                "gpodder" -> GpodderClient(
+                    deviceCaption = sync.deviceCaption.first(),
+                    deviceId = sync.deviceId.first(),
 
-                deviceCaption = settingsRepository.sync.deviceCaption.first(),
-                deviceId = settingsRepository.sync.deviceId.first(),
+                    baseUrl = sync.baseUrl.first(),
+                    username = sync.username.first(),
+                    password = sync.password.first(),
+                    cookie = sync.auth.first()
+                )
 
-                baseUrl = settingsRepository.sync.baseUrl.first(),
-                username = settingsRepository.sync.username.first(),
-                password = settingsRepository.sync.password.first(),
-                cookie = settingsRepository.sync.auth.first()
-            )
+                "nextcloud" -> NextcloudGpodderClient(
+                    baseUrl = sync.baseUrl.first(),
+                    username = sync.username.first(),
+                    password = sync.password.first()
+                )
+
+                else -> throw Exception("invalid sync type")
+            }
         }
 
         fun generateDeviceId(deviceCaption: String): String {

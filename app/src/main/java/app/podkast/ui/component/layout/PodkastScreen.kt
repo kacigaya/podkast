@@ -17,7 +17,6 @@ import androidx.compose.ui.res.stringResource
 import app.kit.theme.Space
 import app.kit.ui.KitScreen
 import app.podkast.R
-import app.podkast.ui.component.media.LocalFloatingMediaPlayerHeight
 
 @Composable
 fun PodkastScreen(

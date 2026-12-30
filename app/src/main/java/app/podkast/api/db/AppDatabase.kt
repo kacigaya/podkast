@@ -14,15 +14,15 @@ import app.podkast.api.db.dao.PodcastHistoryDao
 import app.podkast.api.db.dao.PodcastSubscriptionDao
 import app.podkast.api.db.dao.SyncActionDao
 import app.podkast.api.db.dao.statistics.UpdatePodcastRunDao
-import app.podkast.api.db.model.ListItemModel
-import app.podkast.api.db.model.ListModel
-import app.podkast.api.db.model.PodcastEpisodeDownloadModel
-import app.podkast.api.db.model.PodcastEpisodeModel
-import app.podkast.api.db.model.PodcastEpisodePlayStateModel
-import app.podkast.api.db.model.PodcastHistoryModel
-import app.podkast.api.db.model.PodcastModel
-import app.podkast.api.db.model.PodcastSubscriptionModel
 import app.podkast.api.db.model.SyncActionModel
+import app.podkast.api.db.model.episode.PodcastEpisodeDownloadModel
+import app.podkast.api.db.model.episode.PodcastEpisodeModel
+import app.podkast.api.db.model.episode.PodcastEpisodePlayStateModel
+import app.podkast.api.db.model.episode.PodcastHistoryModel
+import app.podkast.api.db.model.list.ListItemModel
+import app.podkast.api.db.model.list.ListModel
+import app.podkast.api.db.model.podcast.PodcastModel
+import app.podkast.api.db.model.podcast.PodcastSubscriptionModel
 import app.podkast.api.db.model.statistics.UpdatePodcastRunModel
 
 @Database(

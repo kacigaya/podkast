@@ -4,10 +4,9 @@ import android.os.Build
 import app.podkast.BuildConfig
 import app.podkast.GITHUB_LINK
 import app.podkast.api.sync.SyncClient
-import app.podkast.api.sync.model.result.SyncResult
 import app.podkast.api.sync.nextcloud_gpodder.route.Auth
-import app.podkast.api.sync.nextcloud_gpodder.route.EpisodeActions
-import app.podkast.api.sync.nextcloud_gpodder.route.Subscriptions
+import app.podkast.api.sync.route.EpisodeActions
+import app.podkast.api.sync.route.Subscriptions
 import app.podkast.utils.json
 import com.google.common.net.HttpHeaders
 import io.ktor.client.HttpClient
@@ -15,17 +14,15 @@ import io.ktor.client.plugins.DefaultRequest
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.request.basicAuth
 import io.ktor.client.request.header
-import io.ktor.client.statement.HttpResponse
-import io.ktor.http.HttpStatusCode
 import io.ktor.serialization.kotlinx.json.json
 
 class NextcloudGpodderClient(
-    val baseUrl: String,
+    override val baseUrl: String,
     val username: String = "",
     val password: String = ""
 ) : SyncClient {
 
-    val httpClient = HttpClient {
+    override val httpClient = HttpClient {
         followRedirects = true
 
         install(DefaultRequest) {
@@ -44,22 +41,17 @@ class NextcloudGpodderClient(
     }
 
     val auth = Auth(this)
-    val episodeActions = EpisodeActions(this)
-    val subscriptions = Subscriptions(this)
 
-    suspend fun <T> parseResponse(
-        response: HttpResponse,
-        parseResult: suspend () -> T = { Unit as T }
-    ): SyncResult.Success<T> {
-        if(response.status == HttpStatusCode.Unauthorized || response.status == HttpStatusCode.Forbidden)
-            throw SyncResult.Unauthenticated(response)
+    override val episodeActions = EpisodeActions(
+        client = this,
+        uploadPath = arrayOf("index.php", "apps", "gpoddersync", "episode_action", "create"),
+        getPath = arrayOf("index.php", "apps", "gpoddersync", "episode_action")
+    )
 
-        if(response.status != HttpStatusCode.OK)
-            throw SyncResult.Failure(response)
-
-        return SyncResult.Success(
-            result = parseResult()
-        )
-    }
+    override val subscriptions = Subscriptions(
+        client = this,
+        uploadPath = arrayOf("index.php", "apps", "gpoddersync", "subscription_change", "create"),
+        getPath = arrayOf("index.php", "apps", "gpoddersync", "subscriptions")
+    )
 
 }

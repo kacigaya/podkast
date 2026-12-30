@@ -6,7 +6,7 @@ import android.app.NotificationManager
 import android.content.Context
 import androidx.core.app.NotificationCompat
 import app.podkast.R
-import app.podkast.api.db.model.PodcastSubscriptionBundle
+import app.podkast.api.db.model.podcast.PodcastSubscriptionBundle
 import app.podkast.api.rss.FetchPodcastClientResult
 import kotlin.math.roundToInt
 

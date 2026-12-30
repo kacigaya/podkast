@@ -9,7 +9,7 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import app.podkast.SettingsRepository
-import app.podkast.background.work.PodcastUpdateWork
+import app.podkast.background.feeds.PodcastUpdateWork
 import app.podkast.manager.DatabaseManager
 import kotlinx.coroutines.flow.first
 import java.util.concurrent.TimeUnit

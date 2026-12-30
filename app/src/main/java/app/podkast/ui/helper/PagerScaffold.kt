@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.paging.compose.LazyPagingItems
-import app.podkast.api.db.model.PodcastEpisodeBundle
 
 @Composable
 fun PagerScaffold(

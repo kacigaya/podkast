@@ -2,7 +2,7 @@ package app.podkast.api.apple.route
 
 import android.net.Uri
 import app.podkast.api.apple.ApplePodcastClient
-import app.podkast.api.apple.model.top.SearchResponse
+import app.podkast.api.apple.model.SearchResponse
 import app.podkast.api.model.PodcastPreviewModel
 import app.podkast.utils.json
 import io.ktor.client.call.body
@@ -10,7 +10,7 @@ import io.ktor.client.request.get
 
 class Search(
     val client: ApplePodcastClient
-) : ApiRoute(client) {
+) {
 
     suspend fun search(
         query: String,

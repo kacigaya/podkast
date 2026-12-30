@@ -4,8 +4,8 @@ import androidx.paging.PagingSource
 import androidx.room.Dao
 import androidx.room.Query
 import androidx.room.Transaction
-import app.podkast.api.db.model.ListItemModel
-import app.podkast.api.db.model.ListItemModelBundle
+import app.podkast.api.db.model.list.ListItemModel
+import app.podkast.api.db.model.list.ListItemModelBundle
 import kotlinx.coroutines.flow.Flow
 
 @Dao

@@ -5,8 +5,8 @@ import androidx.room.Dao
 import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.Query
-import app.podkast.api.db.model.PodcastHistoryBundle
-import app.podkast.api.db.model.PodcastHistoryModel
+import app.podkast.api.db.model.episode.PodcastHistoryBundle
+import app.podkast.api.db.model.episode.PodcastHistoryModel
 import kotlinx.coroutines.flow.Flow
 
 @Dao

@@ -233,8 +233,7 @@ class PlaybackService : MediaLibraryService() {
                     episodeId = episodeId,
                     audioUrl = audioUrl,
                     duration = (duration / 1000L).toInt(),
-                    state = state,
-                    played = isPlayed
+                    state = state
                 )
         }
     }
@@ -293,8 +292,7 @@ class PlaybackService : MediaLibraryService() {
                                             episodeId = episodeId,
                                             audioUrl = audioUrl,
                                             duration = duration,
-                                            state = 0,
-                                            played = true
+                                            state = 0
                                         )
                                 }
                             }

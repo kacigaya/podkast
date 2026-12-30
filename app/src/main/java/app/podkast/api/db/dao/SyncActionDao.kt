@@ -19,8 +19,7 @@ interface SyncActionDao {
         episodeId: String,
         audioUrl: String,
         duration: Int,
-        state: Int,
-        played: Boolean
+        state: Int
     ) {
         delete("play:$episodeId")
         _insert(

@@ -4,9 +4,9 @@ import androidx.paging.PagingSource
 import androidx.room.Dao
 import androidx.room.Query
 import androidx.room.Transaction
-import app.podkast.api.db.model.PodcastEpisodeDownloadBundle
-import app.podkast.api.db.model.PodcastEpisodeDownloadModel
-import app.podkast.api.db.model.PodcastEpisodeDownloadState
+import app.podkast.api.db.model.episode.PodcastEpisodeDownloadBundle
+import app.podkast.api.db.model.episode.PodcastEpisodeDownloadModel
+import app.podkast.api.db.model.episode.PodcastEpisodeDownloadState
 import kotlinx.coroutines.flow.Flow
 
 @Dao

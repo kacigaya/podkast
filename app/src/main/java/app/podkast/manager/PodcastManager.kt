@@ -3,13 +3,13 @@ package app.podkast.manager
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import app.podkast.api.db.AppDatabase
-import app.podkast.api.db.model.PodcastEpisodeModel
-import app.podkast.api.db.model.PodcastModel
+import app.podkast.api.db.model.episode.PodcastEpisodeModel
+import app.podkast.api.db.model.podcast.PodcastModel
 import app.podkast.api.rss.FetchPodcastClient
 import app.podkast.api.rss.FetchPodcastClientResult
+import app.podkast.api.rss.toPodcast
+import app.podkast.api.rss.toPodcastEpisode
 import app.podkast.utils.normalizeOrigin
-import app.podkast.utils.rss.toPodcast
-import app.podkast.utils.rss.toPodcastEpisode
 
 interface AddPodcastResult {
     data class Duplicate(val duplicate: PodcastModel) : AddPodcastResult

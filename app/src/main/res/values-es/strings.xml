@@ -152,7 +152,6 @@
     <string name="route_settings_background_activity_update_frequency_every_hours_mins">cada %1$d horas, %2$d minutos</string>
     <string name="route_settings_background_activity_update_frequency_every_min">cada %1$d minutos</string>
     <string name="route_settings_background_activity_update_frequency_usage">%1$s / mes</string>
-    <string name="route_settings_database">Base de datos</string>
     <string name="route_settings_database_export">Exportar base de datos</string>
     <string name="route_settings_database_export_description">Respaldar todos los datos excepto la configuración</string>
     <string name="route_settings_database_export_share_title">Guardar copia de seguridad</string>
@@ -180,7 +179,6 @@
     <string name="route_settings_import_export_export_as_opml_share_title">Guardar .opml exportado</string>
     <string name="route_settings_import_export_import_from_opml">Importar desde .opml</string>
     <string name="route_settings_import_export_import_from_opml_description">Transferir tus podcasts desde otra aplicación de podcast</string>
-    <string name="route_settings_player">Reproductor</string>
     <string name="route_settings_player_seek_back_increment">Incremento del retroceso</string>
     <string name="route_settings_player_seek_forward_increment">Incremento del avance rápido</string>
     <string name="route_settings_privacy">Privacidad</string>

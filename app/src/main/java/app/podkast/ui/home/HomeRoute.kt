@@ -1,0 +1,364 @@
+package app.podkast.ui.home
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Explore
+import androidx.compose.material.icons.rounded.Podcasts
+import androidx.compose.material.icons.rounded.RssFeed
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.UploadFile
+import androidx.compose.material3.Badge
+import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.paging.compose.collectAsLazyPagingItems
+import app.kit.ui.AddAction
+import app.kit.ui.AddMenu
+import app.kit.ui.StatusMessage
+import app.podkast.R
+import app.podkast.api.db.model.episode.PodcastEpisodeBundle
+import app.podkast.api.db.model.episode.PodcastEpisodeModel
+import app.podkast.ui.component.episode.PodcastEpisodeListItem
+import app.podkast.ui.component.layout.FloatingMediaPlayerSpacer
+import app.podkast.ui.component.layout.LocalFloatingMediaPlayerHeight
+import app.podkast.ui.component.layout.painter
+import app.podkast.ui.component.layout.statusShape
+import app.podkast.ui.component.podcast.PodcastCard
+import app.podkast.ui.component.podcast.SubscriptionCard
+import app.podkast.ui.helper.LocalDatabase
+import app.podkast.ui.helper.LocalSettingsRepository
+import app.podkast.ui.helper.PagerScaffold
+import app.podkast.ui.player.FloatingMediaPlayerBreakpoint
+
+@OptIn(
+    ExperimentalMaterial3Api::class, ExperimentalMaterial3AdaptiveApi::class,
+    ExperimentalMaterial3ExpressiveApi::class
+)
+@Composable
+fun HomeRoute(
+    onSettings: () -> Unit,
+
+    onClickSubscriptions: () -> Unit,
+    onClickContinuePlaying: () -> Unit,
+    onClickNewEpisodes: () -> Unit,
+    onClickLocallyAvailable: () -> Unit,
+
+    onClickAddPodcast: () -> Unit,
+    onClickImport: () -> Unit,
+
+    onClickDiscover: () -> Unit,
+
+    onClickPodcast: (origin: String) -> Unit,
+    onClickEpisode: (episode: PodcastEpisodeModel) -> Unit
+) {
+    val db = LocalDatabase.current
+
+    val settingsRepository = LocalSettingsRepository.current
+
+    val useAlternativeBranding = settingsRepository.appearance.useAlternativeBranding
+        .collectAsState(false)
+
+    val subscriptionsVm = viewModel { SubscriptionsViewModel(db) }
+    val continuePlayingVm = viewModel { ContinuePlayingViewModel(db) }
+    val newEpisodesVm = viewModel { NewEpisodesViewModel(db) }
+    val locallyAvailableVm = viewModel { LocallyAvailableViewModel(db) }
+
+    val subscriptionsPager = subscriptionsVm.subscriptions.collectAsLazyPagingItems()
+    val continuePlayingPager = continuePlayingVm.continuePlaying.collectAsLazyPagingItems()
+    val newEpisodesPager = newEpisodesVm.newEpisodes.collectAsLazyPagingItems()
+    val locallyAvailablePager = locallyAvailableVm.locallyAvailable.collectAsLazyPagingItems()
+
+    val loaded = remember { mutableStateOf(false) }
+    LaunchedEffect(
+        subscriptionsPager.loadState.isIdle,
+        continuePlayingPager.loadState.isIdle,
+        newEpisodesPager.loadState.isIdle,
+        locallyAvailablePager.loadState.isIdle
+    ) {
+        if(!subscriptionsPager.loadState.isIdle) return@LaunchedEffect
+        if(!continuePlayingPager.loadState.isIdle) return@LaunchedEffect
+        if(!newEpisodesPager.loadState.isIdle) return@LaunchedEffect
+        if(!locallyAvailablePager.loadState.isIdle) return@LaunchedEffect
+        loaded.value = true
+    }
+
+    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+
+    val listState = rememberLazyListState()
+
+    var addMenuExpanded by remember { mutableStateOf(false) }
+    val disableApplePodcastsApi by settingsRepository.privacy.disableApplePodcastsApi
+        .collectAsState(false)
+
+    BoxWithConstraints {
+        Scaffold(
+            Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+            topBar = {
+                CenterAlignedTopAppBar(
+                    scrollBehavior = scrollBehavior,
+                    title = {
+                        Text(
+                            when(useAlternativeBranding.value) {
+                                false -> stringResource(R.string.app_name)
+                                true -> stringResource(R.string.app_name_alternative)
+                            }
+                        )
+                    },
+                    actions = {
+                        FilledIconButton(
+                            shapes = IconButtonDefaults.shapes(),
+                            colors = IconButtonDefaults.filledIconButtonColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceContainer
+                            ),
+                            onClick = onSettings
+                        ) {
+                            Icon(
+                                Icons.Rounded.Settings,
+                                contentDescription = stringResource(R.string.route_settings)
+                            )
+                        }
+                    }
+                )
+            }
+        ) { inset ->
+            Box(
+                Modifier
+                    .padding(inset)
+                    .fillMaxSize()
+            ) {
+                PagerScaffold(
+                    subscriptionsPager,
+                    continuePlayingPager,
+                    newEpisodesPager,
+                    locallyAvailablePager,
+                    isEmpty = {
+                        StatusMessage(
+                            modifier = Modifier.fillMaxSize(),
+                            title = stringResource(R.string.route_home_empty_title),
+                            body = stringResource(R.string.route_home_empty_text),
+                            icon = Icons.Rounded.Podcasts.painter(),
+                            iconShape = statusShape,
+                            animateIcon = true,
+                            actionLabel = stringResource(R.string.route_discover),
+                            onAction = onClickDiscover
+                        )
+                    }
+                ) {
+                    Box(
+                        Modifier.fillMaxSize()
+                    ) {
+                        if(loaded.value) LazyColumn(
+                            modifier = Modifier.fillMaxSize(),
+                            state = listState
+                        ) {
+                            if(subscriptionsPager.itemCount > 0) item(
+                                key = "SUBSCRIPTIONS"
+                            ) {
+                                SectionCarousel(
+                                    modifier = Modifier.animateItem(),
+                                    title = stringResource(R.string.route_subscriptions),
+                                    onClickExpand = { onClickSubscriptions() }
+                                ) {
+                                    items(subscriptionsPager.itemCount) {
+                                        val bundle = subscriptionsPager[it]
+                                            ?: return@items
+
+                                        SubscriptionCard(
+                                            modifier = Modifier.animateItem(),
+                                            bundle = bundle,
+                                            onClick = {
+                                                onClickPodcast(bundle.podcast.origin)
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+
+                            if(continuePlayingPager.itemCount > 0) item(
+                                key = "CONTINUE_PLAYING"
+                            ) {
+                                EpisodeSection(
+                                    modifier = Modifier.animateItem(),
+                                    title = stringResource(R.string.route_continue_playing),
+                                    itemCount = continuePlayingPager.itemCount,
+                                    getItem = { continuePlayingPager[it]?.toPodcastEpisodeBundle() },
+                                    onClickExpand = onClickContinuePlaying,
+                                    onClickEpisode = onClickEpisode
+                                )
+                            }
+
+                            if(newEpisodesPager.itemCount > 0) item(
+                                key = "NEW_EPISODES"
+                            ) {
+                                EpisodeSection(
+                                    modifier = Modifier.animateItem(),
+                                    title = stringResource(R.string.route_new_episodes),
+                                    itemCount = newEpisodesPager.itemCount,
+                                    getItem = { newEpisodesPager[it] },
+                                    onClickExpand = onClickNewEpisodes,
+                                    onClickEpisode = onClickEpisode
+                                )
+                            }
+
+                            if(locallyAvailablePager.itemCount > 0) item(
+                                key = "LOCALLY_AVAILABLE"
+                            ) {
+                                SectionCarousel(
+                                    modifier = Modifier.animateItem(),
+                                    title = stringResource(R.string.route_locally_available),
+                                    onClickExpand = { onClickLocallyAvailable() }
+                                ) {
+                                    items(locallyAvailablePager.itemCount) {
+                                        val podcast = locallyAvailablePager[it]
+                                            ?: return@items
+
+                                        PodcastCard(
+                                            modifier = Modifier.animateItem(),
+                                            podcast = podcast,
+                                            onClick = {
+                                                onClickPodcast(podcast.origin)
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+
+                            item {
+                                FloatingMediaPlayerSpacer()
+                            }
+                        }
+                    }
+                }
+
+                AddMenu(
+                    modifier = Modifier.padding(
+                        bottom = if(this@BoxWithConstraints.maxWidth <= FloatingMediaPlayerBreakpoint)
+                            LocalFloatingMediaPlayerHeight.current
+                        else
+                            0.dp
+                    ),
+                    expanded = addMenuExpanded,
+                    onExpandedChange = { addMenuExpanded = it },
+                    actions = listOfNotNull(
+                        AddAction(
+                            stringResource(R.string.route_discover),
+                            Icons.Rounded.Explore.painter(),
+                            onClickDiscover
+                        ).takeUnless { disableApplePodcastsApi },
+                        AddAction(
+                            stringResource(R.string.common_rss_feed_address),
+                            Icons.Rounded.RssFeed.painter(),
+                            onClickAddPodcast
+                        ),
+                        AddAction(
+                            stringResource(R.string.route_import_ompl),
+                            Icons.Rounded.UploadFile.painter(),
+                            onClickImport
+                        )
+                    ),
+                    icon = Icons.Rounded.Add.painter(),
+                    label = stringResource(R.string.route_add_podcast)
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun EpisodeSection(
+    modifier: Modifier,
+    title: String,
+    itemCount: Int,
+    getItem: (index: Int) -> PodcastEpisodeBundle?,
+    onClickExpand: () -> Unit,
+    onClickEpisode: (episode: PodcastEpisodeModel) -> Unit
+) {
+    Section(
+        modifier = modifier,
+        title = title,
+        badge = {
+            Badge {
+                Text(
+                    text = itemCount.toString()
+                )
+            }
+        },
+        onClickExpand = onClickExpand
+    ) {
+        val backgroundColor = MaterialTheme.colorScheme.background
+
+        val count = itemCount.coerceAtMost(2)
+
+        Column(
+            Modifier
+                .padding(start = 16.dp, end = 16.dp)
+                .drawWithContent {
+                    drawContent()
+
+                    if(itemCount > 2) drawRect(
+                        Brush.verticalGradient(
+                            listOf(
+                                Color.Transparent,
+                                backgroundColor
+                            )
+                        )
+                    )
+                },
+            verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
+        ) {
+            repeat(count) {
+                val item = getItem(it) ?: return@repeat
+
+                PodcastEpisodeListItem(
+                    bundle = item,
+
+                    descriptionText = item.episode.podcastTitle,
+
+                    index = it,
+                    count = count,
+
+                    colors = ListItemDefaults.segmentedColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                    ),
+
+                    onClick = {
+                        onClickEpisode(item.episode)
+                    }
+                )
+            }
+        }
+    }
+}

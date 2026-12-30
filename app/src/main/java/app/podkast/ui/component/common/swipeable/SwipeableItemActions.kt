@@ -14,7 +14,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import app.podkast.R
-import app.podkast.api.db.model.SystemLists
+import app.podkast.api.db.model.list.SystemLists
 import app.podkast.ui.helper.LocalDatabase
 
 data class SwipeableItemActionStyle(

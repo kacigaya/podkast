@@ -7,10 +7,10 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import app.podkast.SettingsRepository
+import app.podkast.background.downloads.DeleteOldDownloadsWork
+import app.podkast.background.downloads.DeletePlayedDownloadsWork
+import app.podkast.background.downloads.ProcessOrphanDownloadsWork
 import app.podkast.background.notification.DebugNightlyNotification
-import app.podkast.background.work.DeleteOldDownloadsWork
-import app.podkast.background.work.DeletePlayedDownloadsWork
-import app.podkast.background.work.ProcessOrphanDownloadsWork
 import app.podkast.manager.DatabaseManager
 import kotlinx.coroutines.flow.first
 import java.util.Calendar

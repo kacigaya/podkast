@@ -10,12 +10,8 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import app.podkast.SettingsRepository
-import app.podkast.api.sync.model.result.SyncResult
-import app.podkast.manager.AddPodcastResult
 import app.podkast.manager.DatabaseManager
-import app.podkast.manager.PodcastManager
 import app.podkast.manager.SyncManager
-import app.podkast.utils.normalizeOrigin
 import kotlinx.coroutines.flow.first
 
 class FullSynchronizationWorker(
@@ -27,8 +23,6 @@ class FullSynchronizationWorker(
     val db by lazy { DatabaseManager.build(context) }
     val settingsRepository: SettingsRepository = SettingsRepository(context)
 
-    val podcastManager = PodcastManager(db)
-
     override suspend fun doWork(): Result {
         val isEnabled = settingsRepository.sync.enable.first()
         if(!isEnabled) {
@@ -38,72 +32,15 @@ class FullSynchronizationWorker(
 
         val client = SyncManager.createClient(settingsRepository)
 
-        return try {
+        return runSync("FullSynchronizationWorker", settingsRepository, client) {
             val deviceId = settingsRepository.sync.deviceId.first()
 
             val subscriptionsResult = client.subscriptions.getChanges(0L)
 
-            val remoteOrigins = subscriptionsResult.result.add
-            val localOrigins = db.podcastSubscriptions().allOrigins()
-                .map { it.normalizeOrigin() }
-                .toSet()
+            subscribeToRemote("FullSynchronizationWorker", db, subscriptionsResult.result.add)
 
-            val newOrigins = remoteOrigins.filterNot { it.normalizeOrigin() in localOrigins }
-            newOrigins.forEach { origin ->
-                // The podcast may already exist locally under a cosmetically
-                // different origin (e.g. gpodder appending a trailing slash) -
-                // always subscribe using the origin actually stored for it,
-                // never the raw remote string, to avoid orphaning the FK.
-                val result = podcastManager.addPodcast(origin, null)
-                val resolvedOrigin = when(result) {
-                    is AddPodcastResult.Created -> result.podcast.origin
-                    is AddPodcastResult.Duplicate -> result.duplicate.origin
-                    else -> origin
-                }
-
-                if(db.podcastSubscriptions().getSync(resolvedOrigin) == null) {
-                    db.podcastSubscriptions().subscribe(resolvedOrigin)
-                    Log.d(
-                        "FullSynchronizationWorker",
-                        "Subscribed $resolvedOrigin due to remote change."
-                    )
-                }
-            }
-
-            val episodeActionsResult = client.episodeActions.get(0L, true)
-            episodeActionsResult.result.actions.forEach { action ->
-                if(action.type == "play") {
-                    val episode = db.podcastEpisodes()
-                        .getSyncByOriginAndAudioUrl(action.podcastOrigin, action.episodeAudioUrl)
-                    if(episode == null) {
-                        Log.d(
-                            "FullSynchronizationWorker",
-                            "Episode action for episode ${action.podcastOrigin}:${action.episodeAudioUrl} could not be processed: not found."
-                        )
-                        return@forEach
-                    }
-
-                    if(action.timestampUnix <= (episode.playState?.lastUpdate ?: 0L)) {
-                        Log.d(
-                            "FullSynchronizationWorker",
-                            "Episode action for episode ${action.podcastOrigin}:${action.episodeAudioUrl} is outdated, skipping."
-                        )
-                        return@forEach
-                    }
-
-                    db.podcastEpisodePlayStates().set(
-                        episodeId = episode.episode.id,
-                        state = action.position ?: 0,
-                        played = action.total == action.position,
-                        lastUpdate = action.timestampUnix
-                    )
-
-                    Log.d(
-                        "FullSynchronizationWorker",
-                        "Synced progress for ${episode.episode.id}: ${action.position} / ${action.total} seconds"
-                    )
-                }
-            }
+            val episodeActionsResult = client.episodeActions.get(0L)
+            applyRemoteProgress("FullSynchronizationWorker", db, episodeActionsResult.result.actions)
 
             settingsRepository.sync.setTimestampSubscriptions(subscriptionsResult.result.timestamp)
             settingsRepository.sync.setTimestampEpisodeActions(episodeActionsResult.result.timestamp)
@@ -116,30 +53,6 @@ class FullSynchronizationWorker(
                     )
                 }
             )
-
-            Result.success()
-        } catch(e: SyncResult.Unauthenticated) {
-            e.printStackTrace()
-
-            try {
-                val response = client.auth.relogin()
-                if(response is SyncResult.Success) {
-                    settingsRepository.sync.setAuth(response.result.cookie)
-                    Result.retry()
-                } else {
-                    Result.failure()
-                }
-            } catch(e: Exception) {
-                Log.e("FullSynchronizationWorker", "Error while trying to reauthenticate:")
-
-                e.printStackTrace()
-                Result.failure()
-            }
-        } catch(e: Exception) {
-            Log.e("FullSynchronizationWorker", "Error while trying to run full sync:")
-
-            e.printStackTrace()
-            Result.failure()
         }
     }
 

@@ -15,6 +15,25 @@ Podkast: an Android podcast app in Kotlin and Jetpack Compose. It is based on [p
 - Keep `LICENSE` (GPL-3.0) and the podium credit in the README and in the settings.
 - `.github/workflows/deploy.yaml` makes a draft GitHub release when a commit on `main` starts with `release:`. It needs repository secrets.
 
+## Layout
+
+Folders are under `app/src/main/java/app/podkast/`. Tests use the same folders.
+
+- `api/`: `db/` (`model/` has `podcast/`, `episode/`, `list/`), `sync/` (gpodder and Nextcloud share `SyncClient` and `sync/route/`), `apple/`, `rss/`, `opml/`, `download/`.
+- `background/`: the player service, `downloads/`, `feeds/`, `notification/`, and the WorkManager classes in `worker/`.
+- `manager/`: actions that the interface and the background code share.
+- `ui/`: one folder for each feature, with its page, view model and sheets. `component/` has the code that several features use, and it never imports a feature folder.
+- Start a page that has a back button with `BackScaffold`, and a paged list with `PagedList`. A podcast page uses `podcastHeader` and `podcastInfo`.
+
+Android keeps these names on phones, so do not move or rename them: `AppActivity`, the aliases `.Default` and `.Alias`, `background.PlaybackService`, all classes in `background/worker/`, `ui.DeepLink`, `ui.DetailPaneKey`, all keys in `ui/navigation/`, and the settings keys in `ui/settings/`.
+
+## Tests
+
+- `fixtures/ScreenTest.kt` has the shared setup: a database in memory, sample data, `show`, `showPage` and `capture`. Do not close the database in a test, because a screen can still read it.
+- `capture` writes to `app/build/outputs/screens/`, and CI uploads it as `screens`. The repository has no reference pictures, so compare the artifacts of two runs after a change in the interface.
+- `app/lint-baseline.xml` has the known lint errors. Remove an entry when you fix it.
+- CI also installs the minified release build on an emulator and starts it (`tools/smoke.sh`).
+
 ## Commands
 
 ```sh

@@ -3,7 +3,7 @@ package app.podkast.manager
 import android.content.Context
 import app.podkast.SettingsRepository
 import app.podkast.api.db.AppDatabase
-import app.podkast.api.db.model.PodcastEpisodeModel
+import app.podkast.api.db.model.episode.PodcastEpisodeModel
 import app.podkast.background.worker.PodcastEpisodeDownloadWorker
 import java.io.File
 

@@ -7,7 +7,7 @@ import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Update
-import app.podkast.api.db.model.PodcastModel
+import app.podkast.api.db.model.podcast.PodcastModel
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -42,9 +42,6 @@ interface PodcastDao {
     """
     )
     fun search(query: String): PagingSource<Int, PodcastModel>
-
-    @Query("UPDATE podcast SET fileSize=:fileSize WHERE origin=:origin")
-    suspend fun updateFileSize(origin: String, fileSize: Long)
 
     @Query("UPDATE podcast SET overrideTitle=:overrideTitle WHERE origin=:origin")
     suspend fun setOverrideTitle(origin: String, overrideTitle: String)

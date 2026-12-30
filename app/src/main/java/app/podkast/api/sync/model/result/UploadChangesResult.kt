@@ -7,11 +7,5 @@ import kotlinx.serialization.Serializable
 data class UploadChangesResult(
     val timestamp: Long,
     @SerialName("update_urls")
-    private val _updateUrls: List<List<String>> = listOf()
-) {
-    val updateUrls: Map<String, String>
-        get() {
-            return _updateUrls.associate { it[0] to it[1] }
-        }
-
-}
+    val updateUrls: List<List<String>> = listOf()
+)
