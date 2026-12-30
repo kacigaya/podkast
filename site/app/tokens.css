@@ -1,0 +1,45 @@
+/* The app's color scheme: the only part of the design that changes per app. Keep it out of
+   globals.css, so a newer template's globals.css can replace the old one as a whole. */
+:root {
+  --md-sys-color-primary: #775a0b;
+  --md-sys-color-on-primary: #ffffff;
+  --md-sys-color-primary-container: #ffdf9c;
+  --md-sys-color-on-primary-container: #5b4300;
+  --md-sys-color-secondary-container: #f4e0bb;
+  --md-sys-color-on-secondary-container: #52452a;
+  --md-sys-color-tertiary-container: #cbebc5;
+  --md-sys-color-on-tertiary-container: #324d31;
+  --md-sys-color-surface: #fff8f2;
+  --md-sys-color-on-surface: #1f1b13;
+  --md-sys-color-on-surface-variant: #4d4639;
+  --md-sys-color-surface-container-low: #fcf2e5;
+  --md-sys-color-surface-container: #f6eddf;
+  --md-sys-color-surface-container-high: #f1e7d9;
+  --md-sys-color-surface-container-highest: #ebe1d4;
+  --md-sys-color-inverse-surface: #353027;
+  --md-sys-color-inverse-on-surface: #f9efe2;
+  --md-sys-color-outline-variant: #d0c5b4;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --md-sys-color-primary: #e8c26c;
+    --md-sys-color-on-primary: #3f2e00;
+    --md-sys-color-primary-container: #5b4300;
+    --md-sys-color-on-primary-container: #ffdf9c;
+    --md-sys-color-secondary-container: #52452a;
+    --md-sys-color-on-secondary-container: #f4e0bb;
+    --md-sys-color-tertiary-container: #324d31;
+    --md-sys-color-on-tertiary-container: #cbebc5;
+    --md-sys-color-surface: #17130b;
+    --md-sys-color-on-surface: #ebe1d4;
+    --md-sys-color-on-surface-variant: #d0c5b4;
+    --md-sys-color-surface-container-low: #1f1b13;
+    --md-sys-color-surface-container: #231f17;
+    --md-sys-color-surface-container-high: #2e2921;
+    --md-sys-color-surface-container-highest: #39342b;
+    --md-sys-color-inverse-surface: #ebe1d4;
+    --md-sys-color-inverse-on-surface: #353027;
+    --md-sys-color-outline-variant: #4d4639;
+  }
+}

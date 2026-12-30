@@ -35,9 +35,22 @@ Android keeps these names on phones, so do not move or rename them: `AppActivity
 - `app/lint-baseline.xml` has the known lint errors. Remove an entry when you fix it.
 - CI also installs the minified release build on an emulator and starts it (`tools/smoke.sh`).
 
+## Website
+
+`site/` is the download page, a Next.js static export made with the `android-site` skill. Pages serves it at https://kacigaya.github.io/podkast/ (base path `/podkast`). It needs Node 24 or later.
+
+- Per app: `site/app/config.ts` (all text), `site/app/tokens.css` (colors from `PodkastBrand.kt`), and the logo, which each build copies from `assets/logo.svg`. Keep the other files the same as the template (`site/.template-version`).
+- `config.ts` has `screen: null` and `demo: null`, because the repository has no real screenshot or video of the app in use.
+- `.github/workflows/pages.yml` deploys on a push to `main` that changes the site or the logo, on each published, edited or deleted release, and on a manual run. Pull requests only test and build.
+- The build fails if the newest published release has no APK.
+
 ## Commands
 
 ```sh
 ./gradlew assembleDebug        # debug APK, JDK 21
 uv run tools/readme-art.py     # README images in assets/readme/
+
+# website, in site/
+npm ci && npm test
+GITHUB_TOKEN=$(gh auth token) PAGES_BASE_PATH=/podkast npm run build
 ```

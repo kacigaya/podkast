@@ -98,6 +98,7 @@ The debug APK is in `app/build/outputs/apk/debug/`.
 
 - Code: `app` is the only module. In `app.podkast`, `api` has the data sources, `background` has playback and workers, and `ui` has the screens.
 - Releases: a commit on `main` that starts with `release:` runs `deploy.yaml`. It signs the APK with the key in the repository secrets, and makes a draft GitHub release with the checksum that the in-app updates need.
+- Website: `site` has the [download page](https://kacigaya.github.io/podkast/). `pages.yml` deploys it after a change to the page and after each release.
 - README images: `uv run tools/readme-art.py` builds the images in `assets/readme/`. Run it after a change to their texts, the colors, or the logo.
 
 </details>
