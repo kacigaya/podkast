@@ -188,12 +188,17 @@ fun DownloadsRoute(
                             index = it,
                             count = pager.itemCount,
 
-                            colors = ListItemDefaults.segmentedColors(
-                                containerColor = when(isSelected) {
-                                    true -> MaterialTheme.colorScheme.secondaryContainer
-                                    false -> MaterialTheme.colorScheme.surfaceContainer
-                                }
-                            ),
+                            colors = when(isSelected) {
+                                true -> ListItemDefaults.segmentedColors(
+                                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    overlineContentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                                )
+
+                                false -> ListItemDefaults.segmentedColors(
+                                    containerColor = MaterialTheme.colorScheme.surfaceContainer
+                                )
+                            },
 
                             onLongClick = { toggle(episode.id) },
                             onClick = {

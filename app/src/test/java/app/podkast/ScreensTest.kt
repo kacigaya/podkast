@@ -1,5 +1,6 @@
 package app.podkast
 
+import android.os.Looper
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -45,6 +46,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -100,6 +102,8 @@ class ScreensTest {
 
     @Before
     fun fill() = runBlocking {
+        SettingsRepository(context).appearance.setThemeMode(ThemeMode.Light)
+        SettingsRepository(context).appearance.setEnableDynamicColors(false)
         db.lists().createFavorites()
         db.lists().createHearLater()
         db.podcasts().insertAll(podcast)
@@ -153,6 +157,7 @@ class ScreensTest {
 
     @Test
     fun library() {
+        runBlocking { SettingsRepository(context).appearance.setThemeMode(ThemeMode.Dark) }
         show { PodkastApp(null, ThemeMode.Dark) }
 
         rule.onNodeWithContentDescription("Library").performClick()
@@ -171,7 +176,7 @@ class ScreensTest {
             "Appearance" to "Theme",
             "Playback" to "Seek back increment (seconds)",
             "Database and Backup" to "Storage used",
-            "Background activity" to "Update frequency",
+            "Background activity" to "Allow updating podcasts while roaming",
             "Downloads and storage" to "Allow mobile downloads",
             "Synchronization" to "Enable synchronization",
             "Privacy" to "Disable usage of Apple Podcasts API",
@@ -260,6 +265,7 @@ class ScreensTest {
 
         rule.onNodeWithContentDescription("Delete download").performClick()
         rule.waitUntil(10_000) {
+            shadowOf(Looper.getMainLooper()).idle()
             runBlocking {
                 (0..2).map { db.podcastEpisodeDownloads().getSync("episode-$it") != null }
             } == listOf(false, false, true)
