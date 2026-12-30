@@ -14,7 +14,7 @@
         message="Reading locale in a non-observable way in a composable function">
         <location
             file="src/main/java/app/podkast/ui/player/MediaPlayerBottomSheet.kt"
-            line="516"/>
+            line="384"/>
     </issue>
 
     <issue
@@ -30,7 +30,7 @@
         message="MediaDescriptionCompat.EXTRA_DOWNLOAD_STATUS can only be accessed from within the same library (androidx.media3:media3-session)">
         <location
             file="src/main/java/app/podkast/api/db/model/episode/PodcastEpisodeModel.kt"
-            line="100"/>
+            line="101"/>
     </issue>
 
     <issue
@@ -38,7 +38,7 @@
         message="MediaDescriptionCompat.STATUS_DOWNLOADED can only be accessed from within the same library (androidx.media3:media3-session)">
         <location
             file="src/main/java/app/podkast/api/db/model/episode/PodcastEpisodeModel.kt"
-            line="101"/>
+            line="102"/>
     </issue>
 
     <issue
@@ -46,7 +46,7 @@
         message="MediaDescriptionCompat.STATUS_NOT_DOWNLOADED can only be accessed from within the same library (androidx.media3:media3-session)">
         <location
             file="src/main/java/app/podkast/api/db/model/episode/PodcastEpisodeModel.kt"
-            line="102"/>
+            line="103"/>
     </issue>
 
     <issue
@@ -54,7 +54,7 @@
         message="This class implements `Parcelable` but does not provide a `CREATOR` field">
         <location
             file="src/main/java/app/podkast/ui/Main.kt"
-            line="81"/>
+            line="80"/>
     </issue>
 
     <issue
@@ -62,7 +62,7 @@
         message="This class implements `Parcelable` but does not provide a `CREATOR` field">
         <location
             file="src/main/java/app/podkast/ui/Main.kt"
-            line="86"/>
+            line="85"/>
     </issue>
 
     <issue
@@ -70,7 +70,7 @@
         message="This class implements `Parcelable` but does not provide a `CREATOR` field">
         <location
             file="src/main/java/app/podkast/ui/Main.kt"
-            line="92"/>
+            line="91"/>
     </issue>
 
 </issues>
