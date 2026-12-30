@@ -167,8 +167,7 @@ class PodcastDetailViewModel(
                     episodeId = bundle.episode.id,
                     audioUrl = bundle.episode.audioUrl,
                     duration = bundle.episode.duration,
-                    state = bundle.playState?.state ?: 0,
-                    played = played
+                    state = bundle.playState?.state ?: 0
                 )
         }
     }

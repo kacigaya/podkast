@@ -7,10 +7,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.media3.common.MediaMetadata
 import app.podkast.AppActivity
 import app.podkast.api.db.model.episode.PodcastEpisodeBundle
+import app.podkast.api.db.model.episode.PodcastEpisodePlayStateModel
 import app.podkast.api.db.model.list.ListModel
 import app.podkast.api.model.PodcastPreviewModel
 import app.podkast.fixtures.ScreenTest
@@ -29,6 +35,7 @@ import app.podkast.ui.list.ListRoute
 import app.podkast.ui.player.MediaPlayerBottomSheet
 import app.podkast.ui.podcast.PodcastDetailView
 import app.podkast.ui.podcast.PodcastEpisodeDetailView
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import org.robolectric.Robolectric
@@ -42,6 +49,9 @@ class PagesTest : ScreenTest() {
         capture(name)
     }
 
+    private fun waitForState(id: String = "episode-0", condition: (PodcastEpisodePlayStateModel) -> Boolean) =
+        rule.waitUntil(10_000) { runBlocking { condition(db.podcastEpisodePlayStates().get(id)) } }
+
     private fun createList() = runBlocking {
         db.lists().create(ListModel(name = "Commute", description = "For the train")).toInt()
     }
@@ -50,6 +60,15 @@ class PagesTest : ScreenTest() {
     fun continuePlaying() {
         runBlocking { repeat(2) { db.podcastEpisodePlayStates().set("episode-$it", 600, false, 100L - it) } }
         check("continue-playing", "Episode number 0") { ContinuePlayingRoute(onClickEpisode = { }, onBack = { }) }
+
+        rule.onNodeWithText("Episode number 0").performTouchInput { swipeRight() }
+        waitForState { it.played && it.state == 600 }
+        waitFor("Undo")
+        rule.onNodeWithText("Undo").performClick()
+        waitForState { !it.played && it.state == 600 }
+
+        rule.onNodeWithText("Episode number 1").performTouchInput { swipeLeft() }
+        waitForState("episode-1") { !it.played && it.state == 0 }
     }
 
     @Test
@@ -79,12 +98,26 @@ class PagesTest : ScreenTest() {
     }
 
     @Test
-    fun listCreate() = check("list-create", "Create new list") { ListCreateBottomSheet { } }
+    fun listCreate() {
+        check("list-create", "Create new list") { ListCreateBottomSheet { } }
+
+        rule.onNodeWithText("Name").performTextInput("Evening")
+        rule.onNodeWithText("Description").performTextInput("Quiet")
+        rule.onNodeWithText("Create").performClick()
+        rule.waitUntil(10_000) {
+            runBlocking { db.lists().get(1).first() }?.let { it.name to it.description } == "Evening" to "Quiet"
+        }
+    }
 
     @Test
     fun listEdit() {
-        val state = ListEditBottomSheetState().apply { show(createList()) }
+        val id = createList()
+        val state = ListEditBottomSheetState().apply { show(id) }
         check("list-edit", "Commute") { ListEditBottomSheet(state) }
+
+        rule.onNodeWithText("Commute").performTextReplacement("Walk")
+        rule.onNodeWithText("Edit").performClick()
+        rule.waitUntil(10_000) { runBlocking { db.lists().get(id).first() }?.name == "Walk" }
     }
 
     @Test

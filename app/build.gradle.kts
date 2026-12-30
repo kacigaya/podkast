@@ -140,7 +140,6 @@ dependencies {
     // Networking & Content Loading
     implementation(libs.ktor.client.core)
     implementation(libs.ktor.client.content.negotiation)
-    implementation(libs.ktor.client.content.negotiation)
     implementation(libs.ktor.client.serialization)
     implementation(libs.ktor.client.serialization.json)
     implementation(libs.ktor.client.logging)
@@ -174,8 +173,6 @@ dependencies {
 
     // Background tasks
     implementation(libs.androidx.work.runtime.ktx)
-
-    implementation("androidx.concurrent:concurrent-futures-ktx:1.1.0")
 
     implementation(libs.kotlinx.serialization.json)
 

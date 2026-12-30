@@ -41,16 +41,5 @@ fun ShimmerAsyncImage(
         colorFilter,
         filterQuality = filterQuality,
         clipToBounds = clipToBounds
-    ) /*{
-        val state by painter.state.collectAsState()
-        if (state is State.Success) {
-            SubcomposeAsyncImageContent()
-        } else {
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.surfaceContainer)
-            )
-        }
-    }*/
+    )
 }

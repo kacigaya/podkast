@@ -22,8 +22,7 @@ suspend fun AppDatabase.setPlayed(bundle: PodcastEpisodeBundle, played: Boolean)
         episodeId = episode.id,
         audioUrl = episode.audioUrl,
         duration = episode.duration,
-        state = if(played) episode.duration else 0,
-        played = played
+        state = if(played) episode.duration else 0
     )
 }
 

@@ -34,8 +34,7 @@ class ContinuePlayingViewModel(
                     episodeId = item.episode.id,
                     audioUrl = item.episode.audioUrl,
                     duration = item.episode.duration,
-                    state = item.playState.state,
-                    played = true
+                    state = item.playState.state
                 )
         }
     }
@@ -54,8 +53,7 @@ class ContinuePlayingViewModel(
                     episodeId = item.episode.id,
                     audioUrl = item.episode.audioUrl,
                     duration = item.episode.duration,
-                    state = state,
-                    played = played
+                    state = state
                 )
 
         }
