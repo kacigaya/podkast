@@ -1,13 +1,8 @@
 package app.podkast
 
 import android.os.Looper
-import androidx.compose.material3.Surface
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.isRoot
-import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
@@ -17,123 +12,26 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
-import androidx.room.Room
-import androidx.work.testing.WorkManagerTestInitHelper
 import app.kit.theme.ThemeMode
-import app.podkast.api.db.AppDatabase
 import app.podkast.api.db.dao.PodcastEpisodesFilter
-import app.podkast.api.db.model.episode.PodcastEpisodeModel
-import app.podkast.api.db.model.podcast.PodcastModel
+import app.podkast.fixtures.ScreenTest
 import app.podkast.manager.setFavorite
 import app.podkast.manager.setPlayed
 import app.podkast.ui.downloads.DownloadsRoute
-import app.podkast.ui.helper.LocalDatabase
-import app.podkast.ui.helper.LocalSettingsRepository
 import app.podkast.ui.podcast.PodcastSearchFilterOrderBar
 import app.podkast.ui.podcast.PodcastSearchFilterOrderBarState
 import app.podkast.ui.podcast.PodcastSettingsView
-import app.podkast.ui.theme.PodkastTheme
-import com.github.takahirom.roborazzi.captureRoboImage
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
-import org.junit.Before
-import org.junit.Rule
 import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
-
-class TestApp : App() {
-    override fun onCreate() {
-        WorkManagerTestInitHelper.initializeTestWorkManager(this)
-        super.onCreate()
-    }
-}
 
 @OptIn(ExperimentalTestApi::class)
-@RunWith(RobolectricTestRunner::class)
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(application = TestApp::class, sdk = [35], qualifiers = "en-rUS-w411dp-h891dp-xxhdpi")
-class ScreensTest {
-
-    @get:Rule
-    val rule = createComposeRule()
-
-    private val context = RuntimeEnvironment.getApplication()
-    private val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java)
-        .allowMainThreadQueries()
-        .build()
-
-    private val podcast = PodcastModel(
-        origin = "https://example.com/feed",
-        link = "https://example.com",
-        title = "Morning Radio",
-        description = "News and stories",
-        author = "Example Studio",
-        imageUrl = "",
-        imageSeedColor = 0xFF775A0B.toInt(),
-        languageCode = "en",
-        fileSize = 1000
-    )
-
-    private fun episode(index: Int) = PodcastEpisodeModel(
-        id = "episode-$index",
-        guid = "guid-$index",
-        origin = podcast.origin,
-        link = "https://example.com/$index",
-        title = "Episode number $index",
-        description = "A talk about topic $index",
-        imageUrl = null,
-        author = podcast.author,
-        pubDate = 1_798_000_000L - index * 86_400L,
-        duration = 1800,
-        audioUrl = "https://example.com/$index.mp3",
-        podcastTitle = podcast.title,
-        imageSeedColor = podcast.imageSeedColor,
-        new = true
-    )
-
-    @Before
-    fun fill() = runBlocking {
-        SettingsRepository(context).appearance.setThemeMode(ThemeMode.Light)
-        SettingsRepository(context).appearance.setEnableDynamicColors(false)
-        db.lists().createFavorites()
-        db.lists().createHearLater()
-        db.podcasts().insertAll(podcast)
-        repeat(3) {
-            db.podcastEpisodes()._insertAll(episode(it))
-            db.podcastEpisodePlayStates().initState("episode-$it")
-        }
-    }
-
-    @After
-    fun close() = db.close()
-
-    private fun show(content: @Composable () -> Unit) = rule.setContent {
-        CompositionLocalProvider(
-            LocalDatabase provides db,
-            LocalSettingsRepository provides SettingsRepository(context),
-            content = content
-        )
-    }
-
-    private fun showPage(content: @Composable () -> Unit) = show {
-        PodkastTheme(ThemeMode.Light) { Surface { content() } }
-    }
-
-    private fun waitFor(text: String) = rule.waitUntilAtLeastOneExists(hasText(text), 10_000)
-
-    private fun capture(name: String) {
-        rule.waitForIdle()
-        rule.onAllNodes(isRoot()).onLast().captureRoboImage("build/outputs/screens/$name.png")
-    }
+class ScreensTest : ScreenTest() {
 
     private fun openSettings() {
         rule.onNodeWithContentDescription("Settings").performClick()

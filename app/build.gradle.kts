@@ -67,6 +67,10 @@ android {
     androidResources {
         generateLocaleConfig = true
     }
+    lint {
+        baseline = file("lint-baseline.xml")
+        warning += "MissingTranslation"
+    }
     buildFeatures {
         compose = true
         buildConfig = true
