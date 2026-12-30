@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.Delete
@@ -19,6 +20,7 @@ import androidx.compose.material.icons.rounded.Downloading
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -34,6 +36,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.paging.compose.collectAsLazyPagingItems
@@ -49,6 +53,7 @@ import app.podkast.api.db.model.PodcastEpisodeDownloadState
 import app.podkast.api.db.model.PodcastEpisodeModel
 import app.podkast.ui.component.common.BackButton
 import app.podkast.ui.component.layout.painter
+import app.podkast.ui.component.layout.statusShape
 import app.podkast.ui.component.media.FloatingMediaPlayerSpacer
 import app.podkast.ui.component.media.LocalFloatingMediaPlayerHeight
 import app.podkast.ui.component.model.episode.PodcastEpisodeListItem
@@ -138,8 +143,8 @@ fun DownloadsRoute(
                         key = pager.itemKey { it.episode.id }
                     ) {
                         val bundle = pager[it] ?: return@items
-
                         val episode = bundle.episode
+                        val isSelected = episode.id in selected
 
                         if(bundle.download.state == PodcastEpisodeDownloadState.DOWNLOADING.value) {
                             ProgressRow(
@@ -157,7 +162,9 @@ fun DownloadsRoute(
                         }
 
                         PodcastEpisodeListItem(
-                            modifier = Modifier.animateItem(),
+                            modifier = Modifier
+                                .animateItem()
+                                .semantics { this.selected = isSelected },
 
                             bundle = PodcastEpisodeBundle(
                                 episode = bundle.episode,
@@ -168,24 +175,13 @@ fun DownloadsRoute(
                             descriptionText = bundle.episode.podcastTitle,
 
                             trailingContent = {
-                                if(bundle.download.state != PodcastEpisodeDownloadState.NOT_DOWNLOADED.value) {
-                                    Surface(
-                                        shape = CircleShape,
-                                        color = MaterialTheme.colorScheme.secondary,
-                                        contentColor = MaterialTheme.colorScheme.onSecondary
-                                    ) {
-                                        Text(
-                                            modifier = Modifier.padding(8.dp),
-                                            text = when(bundle.download.state) {
-                                                PodcastEpisodeDownloadState.DOWNLOADING.value ->
-                                                    formatFileSize(bundle.download.progress)
-
-                                                else ->
-                                                    formatFileSize(bundle.download.size)
-                                            },
-                                            style = MaterialTheme.typography.bodyMedium
-                                        )
-                                    }
+                                if(isSelected) {
+                                    Icon(Icons.Rounded.CheckCircle, null)
+                                } else if(bundle.download.state == PodcastEpisodeDownloadState.DOWNLOADED.value) {
+                                    Text(
+                                        text = formatFileSize(bundle.download.size),
+                                        style = MaterialTheme.typography.bodyMedium
+                                    )
                                 }
                             },
 
@@ -193,7 +189,7 @@ fun DownloadsRoute(
                             count = pager.itemCount,
 
                             colors = ListItemDefaults.segmentedColors(
-                                containerColor = when(episode.id in selected) {
+                                containerColor = when(isSelected) {
                                     true -> MaterialTheme.colorScheme.secondaryContainer
                                     false -> MaterialTheme.colorScheme.surfaceContainer
                                 }

@@ -20,6 +20,8 @@ import app.kit.ui.LanguageRow
 import app.kit.ui.SettingsGroup
 import app.kit.ui.SettingsRow
 import app.kit.ui.ThemePicker
+import app.kit.ui.appLanguageAvailable
+import app.kit.ui.dynamicColorAvailable
 import app.podkast.R
 import app.podkast.ui.component.layout.PodkastScreen
 import app.podkast.ui.component.layout.painter

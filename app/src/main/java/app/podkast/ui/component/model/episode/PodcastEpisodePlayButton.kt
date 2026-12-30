@@ -1,15 +1,10 @@
 package app.podkast.ui.component.model.episode
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.PlayCircleOutline
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ButtonElevation
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ToggleButtonColors
 import androidx.compose.material3.ToggleButtonDefaults
@@ -37,11 +32,7 @@ fun PodcastEpisodePlayButton(
     bundle: PodcastEpisodeBundle,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    colors: ToggleButtonColors = ToggleButtonDefaults.toggleButtonColors(),
-    elevation: ButtonElevation? = ButtonDefaults.buttonElevation(),
-    border: BorderStroke? = null,
-    contentPadding: PaddingValues = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
-    interactionSource: MutableInteractionSource? = null
+    colors: ToggleButtonColors = ToggleButtonDefaults.colors()
 ) {
     val context = LocalContext.current
     val vm = viewModel<MediaPlayerViewModel>()
@@ -79,11 +70,7 @@ fun PodcastEpisodePlayButton(
         },
         modifier = modifier,
         enabled = enabled,
-        colors = colors,
-        elevation = elevation,
-        border = border,
-        contentPadding = contentPadding,
-        interactionSource = interactionSource
+        colors = colors
     ) {
         AnimatedContent(buttonState) { state ->
             ButtonLabelWithIconInset(

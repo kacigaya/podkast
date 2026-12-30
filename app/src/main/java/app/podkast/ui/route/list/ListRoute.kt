@@ -45,6 +45,7 @@ import app.podkast.ui.component.common.swipeable.SwipeableItem
 import app.podkast.ui.component.common.swipeable.SwipeableItemActionResult
 import app.podkast.ui.component.common.swipeable.SwipeableItemActions
 import app.podkast.ui.component.layout.painter
+import app.podkast.ui.component.layout.statusShape
 import app.podkast.ui.component.media.FloatingMediaPlayerSpacer
 import app.podkast.ui.component.model.list.ListItemListItem
 import app.podkast.ui.dialog.bottomsheet.ListEditBottomSheet

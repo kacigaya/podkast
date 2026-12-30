@@ -80,6 +80,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.fromHtml
@@ -94,6 +95,7 @@ import androidx.paging.compose.itemKey
 import app.kit.ui.ConfirmDialog
 import app.kit.ui.RefreshBox
 import app.kit.ui.RefreshButton
+import app.kit.ui.StatusMessage
 import app.kit.ui.openLink
 import app.podkast.AppActivity
 import app.podkast.R
@@ -111,6 +113,7 @@ import app.podkast.ui.component.common.swipeable.SwipeableItem
 import app.podkast.ui.component.common.swipeable.SwipeableItemActionResult
 import app.podkast.ui.component.common.swipeable.SwipeableItemActions
 import app.podkast.ui.component.layout.painter
+import app.podkast.ui.component.layout.statusShape
 import app.podkast.ui.component.media.FloatingMediaPlayerBreakpoint
 import app.podkast.ui.component.media.FloatingMediaPlayerSpacer
 import app.podkast.ui.component.media.LocalFloatingMediaPlayerHeight
@@ -367,7 +370,7 @@ fun PodcastDetailView(
                                             }
                                         },
 
-                                        colors = ToggleButtonDefaults.toggleButtonColors(
+                                        colors = ToggleButtonDefaults.colors(
                                             containerColor = MaterialTheme.colorScheme.surface
                                         )
                                     ) {

@@ -40,6 +40,7 @@ import app.podkast.R
 import app.podkast.ui.component.common.CommonSearchInputField
 import app.podkast.ui.component.common.PoweredByApplePodcastsBadge
 import app.podkast.ui.component.layout.painter
+import app.podkast.ui.component.layout.statusShape
 import app.podkast.ui.component.model.PodcastGridSkeleton
 import app.podkast.ui.component.model.PodcastPreviewCard
 import app.podkast.ui.dialog.bottomsheet.PodcastPreviewBottomSheet

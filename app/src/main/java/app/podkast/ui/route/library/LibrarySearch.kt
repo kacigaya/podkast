@@ -40,6 +40,7 @@ import app.podkast.R
 import app.podkast.api.db.model.PodcastEpisodeModel
 import app.podkast.ui.component.common.CommonSearchInputField
 import app.podkast.ui.component.layout.painter
+import app.podkast.ui.component.layout.statusShape
 import app.podkast.ui.component.model.PodcastCard
 import app.podkast.ui.component.model.episode.PodcastEpisodeListItem
 import app.podkast.ui.helper.LocalDatabase

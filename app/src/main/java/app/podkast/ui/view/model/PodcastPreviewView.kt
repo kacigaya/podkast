@@ -65,6 +65,7 @@ import app.podkast.ui.component.common.BackButton
 import app.podkast.ui.component.common.ExpandableText
 import app.podkast.ui.component.layout.DoneMessage
 import app.podkast.ui.component.layout.painter
+import app.podkast.ui.component.layout.statusShape
 import app.podkast.ui.dialog.ShimmerAsyncImage
 import app.podkast.ui.helper.LocalDatabase
 import app.podkast.ui.vm.PodcastPreviewState

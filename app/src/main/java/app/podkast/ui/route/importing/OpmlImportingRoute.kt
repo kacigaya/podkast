@@ -23,6 +23,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.NewReleases
 import androidx.compose.material.icons.rounded.UploadFile
 import androidx.compose.material3.BottomAppBar
 import androidx.compose.material3.BottomAppBarDefaults
@@ -54,6 +55,7 @@ import app.podkast.manager.PodcastManager
 import app.podkast.ui.component.common.BackButton
 import app.podkast.ui.component.layout.DoneMessage
 import app.podkast.ui.component.layout.painter
+import app.podkast.ui.component.layout.statusShape
 import app.podkast.ui.helper.LocalDatabase
 import app.podkast.ui.vm.importing.OpmlImportingViewModel
 import app.podkast.ui.vm.importing.State

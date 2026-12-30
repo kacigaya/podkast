@@ -49,6 +49,7 @@ import app.kit.ui.StatusMessage
 import app.podkast.R
 import app.podkast.ui.component.layout.DoneMessage
 import app.podkast.ui.component.layout.painter
+import app.podkast.ui.component.layout.statusShape
 import app.podkast.ui.dialog.ShimmerAsyncImage
 import app.podkast.ui.helper.LocalDatabase
 import app.podkast.ui.vm.AddPodcastState

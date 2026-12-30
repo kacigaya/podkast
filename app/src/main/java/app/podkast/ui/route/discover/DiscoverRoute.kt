@@ -46,6 +46,7 @@ import app.kit.ui.StatusMessage
 import app.podkast.R
 import app.podkast.ui.component.common.PoweredByApplePodcastsBadge
 import app.podkast.ui.component.layout.painter
+import app.podkast.ui.component.layout.statusShape
 import app.podkast.ui.component.media.FloatingMediaPlayerSpacer
 import app.podkast.ui.component.media.LocalFloatingMediaPlayerHeight
 import app.podkast.ui.component.model.PodcastGridSkeleton

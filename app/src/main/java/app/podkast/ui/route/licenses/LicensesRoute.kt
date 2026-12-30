@@ -20,6 +20,7 @@ import app.kit.ui.LicenseSearch
 import app.kit.ui.LicenseTextScreen
 import app.kit.ui.LicensesScreen
 import app.kit.ui.openLink
+import app.podkast.GITHUB_LINK
 import app.podkast.R
 import app.podkast.ui.component.layout.painter
 import app.podkast.ui.component.layout.screenPadding

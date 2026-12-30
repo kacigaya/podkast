@@ -249,7 +249,7 @@ fun PodcastEpisodeDetailView(
 
                             PodcastEpisodePlayButton(
                                 bundle = bundle,
-                                colors = ToggleButtonDefaults.toggleButtonColors(
+                                colors = ToggleButtonDefaults.colors(
                                     containerColor = MaterialTheme.colorScheme.surface
                                 )
                             )

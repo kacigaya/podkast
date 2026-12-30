@@ -52,6 +52,7 @@ import app.podkast.api.db.model.PodcastEpisodeModel
 import app.podkast.ui.component.layout.Section
 import app.podkast.ui.component.layout.SectionCarousel
 import app.podkast.ui.component.layout.painter
+import app.podkast.ui.component.layout.statusShape
 import app.podkast.ui.component.media.FloatingMediaPlayerBreakpoint
 import app.podkast.ui.component.media.FloatingMediaPlayerSpacer
 import app.podkast.ui.component.media.LocalFloatingMediaPlayerHeight

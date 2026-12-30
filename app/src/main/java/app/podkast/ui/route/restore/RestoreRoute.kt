@@ -30,6 +30,7 @@ import app.kit.ui.StatusMessage
 import app.podkast.R
 import app.podkast.ui.component.common.BackButton
 import app.podkast.ui.component.layout.painter
+import app.podkast.ui.component.layout.statusShape
 import app.podkast.ui.helper.LocalDatabase
 import app.podkast.ui.vm.RestoreViewModel
 import app.podkast.ui.vm.State
