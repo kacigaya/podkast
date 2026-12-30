@@ -17,6 +17,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.room.Room
+import androidx.work.testing.WorkManagerTestInitHelper
 import app.kit.theme.ThemeMode
 import app.podkast.api.db.AppDatabase
 import app.podkast.api.db.dao.PodcastEpisodesFilter
@@ -47,10 +48,17 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
+class TestApp : App() {
+    override fun onCreate() {
+        WorkManagerTestInitHelper.initializeTestWorkManager(this)
+        super.onCreate()
+    }
+}
+
 @OptIn(ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [35], qualifiers = "en-rUS-w411dp-h891dp-xxhdpi")
+@Config(application = TestApp::class, sdk = [35], qualifiers = "en-rUS-w411dp-h891dp-xxhdpi")
 class ScreensTest {
 
     @get:Rule

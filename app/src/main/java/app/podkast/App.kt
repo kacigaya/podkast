@@ -16,7 +16,7 @@ import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
-class App : Application(), SingletonImageLoader.Factory {
+open class App : Application(), SingletonImageLoader.Factory {
 
     val updates by lazy {
         UpdateController(
