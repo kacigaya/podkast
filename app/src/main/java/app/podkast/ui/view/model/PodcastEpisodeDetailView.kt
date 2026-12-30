@@ -56,7 +56,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.fromHtml
@@ -64,6 +63,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.kit.ui.openLink
 import app.podkast.R
 import app.podkast.api.db.model.PodcastEpisodeBundle
 import app.podkast.api.db.model.PodcastModel
@@ -80,7 +80,6 @@ import app.podkast.ui.component.model.episode.PodcastEpisodePlayButton
 import app.podkast.ui.dialog.ShimmerAsyncImage
 import app.podkast.ui.formatEpisodePlayTime
 import app.podkast.ui.formatPubDate
-import app.podkast.ui.theme.Typography
 import dev.chrisbanes.haze.hazeEffect
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
@@ -93,7 +92,7 @@ fun PodcastEpisodeDetailView(
     onShowParent: () -> Unit = { },
     onBack: () -> Unit
 ) {
-    val uriHandler = LocalUriHandler.current
+    val context = LocalContext.current
 
     val episode = bundle.episode
 
@@ -208,7 +207,7 @@ fun PodcastEpisodeDetailView(
                                     minAutoSize = 24.sp,
                                     maxLines = 5,
                                     overflow = TextOverflow.Ellipsis,
-                                    style = Typography.headlineLargeEmphasized.copy(
+                                    style = MaterialTheme.typography.headlineLargeEmphasized.copy(
                                         lineHeight = TextUnit.Unspecified
                                     )
                                 )
@@ -228,13 +227,13 @@ fun PodcastEpisodeDetailView(
                                         Text(
                                             modifier = Modifier.padding(end = 16.dp),
                                             text = stringResource(R.string.common_new_uppercase),
-                                            style = Typography.labelLargeEmphasized
+                                            style = MaterialTheme.typography.labelLargeEmphasized
                                         )
                                     }
 
                                     Text(
                                         text = formatPubDate(LocalContext.current, episode.pubDate),
-                                        style = Typography.labelLarge
+                                        style = MaterialTheme.typography.labelLarge
                                     )
                                 }
                             }
@@ -360,7 +359,7 @@ fun PodcastEpisodeDetailView(
                                         label = R.string.common_source,
                                         value = episode.link,
                                         onClick = {
-                                            uriHandler.openUri(episode.link)
+                                            openLink(context, episode.link)
                                         }
                                     ),
                                     DetailsListItemModel(
@@ -373,7 +372,7 @@ fun PodcastEpisodeDetailView(
                                         label = R.string.common_audio_file,
                                         value = episode.audioUrl,
                                         onClick = {
-                                            uriHandler.openUri(episode.audioUrl)
+                                            openLink(context, episode.audioUrl)
                                         }
                                     ),
                                     DetailsListItemModel(

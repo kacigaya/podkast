@@ -1,6 +1,5 @@
 package app.podkast.ui.component.model.episode
 
-import android.util.Log
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
@@ -134,6 +133,7 @@ fun PodcastEpisodeDownloadButton(
 
     if(showDownloadManagementBottomSheet.value) DownloadManagementBottomSheet(
         bundle = bundle,
+        scope = scope,
         onDismiss = {
             showDownloadManagementBottomSheet.value = false
         }

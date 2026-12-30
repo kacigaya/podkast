@@ -2,8 +2,6 @@ package app.podkast.ui.vm
 
 import android.content.Context
 import android.text.format.Formatter
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -14,11 +12,11 @@ import app.podkast.background.worker.PeriodicPodcastUpdateWorker
 import app.podkast.manager.DatabaseManager
 import app.podkast.manager.DownloadManager
 import app.podkast.manager.ExportManager
+import app.podkast.ui.formatFileSize
 import app.podkast.utils.shareFile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlin.math.roundToInt
 
 val UPDATE_PODCASTS_INTERVAL_VALUES = listOf(
     15,
@@ -78,11 +76,7 @@ class SettingsViewModel(
 
     val exportDatabaseState = mutableStateOf<ExportDatabaseState>(ExportDatabaseState.Idle)
 
-    val updatePodcastsIntervalMinutesSliderState = mutableFloatStateOf(1f)
-    val updatePodcastsIntervalMinutesTranslatedSliderState = mutableIntStateOf(60)
 
-    val deleteDownloadsAfterSliderState = mutableFloatStateOf(0f)
-    val deleteDownloadsAfterTranslatedSliderState = mutableStateOf(DeleteDownloadsAfterValues.DAY)
 
     val roamingWarningDialogState =
         mutableStateOf<RoamingWarningDialogState>(RoamingWarningDialogState.Hide)
@@ -132,31 +126,6 @@ class SettingsViewModel(
                 title = title
             )
         }
-    }
-
-    fun updateUpdatePodcastsIntervalMinutesSlider(state: Float) {
-        updatePodcastsIntervalMinutesSliderState.floatValue = state
-        updatePodcastsIntervalMinutesTranslatedSliderState.intValue =
-            UPDATE_PODCASTS_INTERVAL_VALUES[state.roundToInt()]
-    }
-
-    fun updateUpdatePodcastsIntervalMinutesSlider(minutes: Int) {
-        updatePodcastsIntervalMinutesSliderState.floatValue =
-            UPDATE_PODCASTS_INTERVAL_VALUES.indexOfFirst { it >= minutes }.toFloat()
-        updatePodcastsIntervalMinutesTranslatedSliderState.intValue = minutes
-    }
-
-    fun updateDeleteDownloadsAfterSlider(state: Float) {
-        deleteDownloadsAfterSliderState.floatValue = state
-        deleteDownloadsAfterTranslatedSliderState.value =
-            DeleteDownloadsAfterValues.entries[state.roundToInt()]
-    }
-
-    fun updateDeleteDownloadsAfterSlider(seconds: Int) {
-        deleteDownloadsAfterTranslatedSliderState.value =
-            DeleteDownloadsAfterValues.entries.first { it.seconds == seconds }
-        deleteDownloadsAfterSliderState.floatValue =
-            deleteDownloadsAfterTranslatedSliderState.value.ordinal.toFloat()
     }
 
     fun requeueUpdates(

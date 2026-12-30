@@ -1,299 +1,131 @@
 package app.podkast.ui.view.model
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandIn
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkOut
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Label
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.FileDownload
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Restore
-import androidx.compose.material.icons.rounded.SkipNext
-import androidx.compose.material.icons.rounded.SkipPrevious
-import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import app.kit.ui.NameDialog
+import app.kit.ui.SettingsGroup
+import app.kit.ui.SettingsRow
 import app.podkast.R
 import app.podkast.api.db.model.PodcastModel
-import app.podkast.ui.component.common.BackButton
-import app.podkast.ui.component.settings.SettingsHeader
-import app.podkast.ui.component.settings.SettingsListItem
-import app.podkast.ui.component.settings.SettingsSecondsSliderListItem
-import app.podkast.ui.component.settings.SettingsSwitchListItem
+import app.podkast.ui.component.SecondsField
+import app.podkast.ui.component.layout.PodkastScreen
+import app.podkast.ui.component.layout.painter
 import app.podkast.ui.helper.LocalDatabase
 import app.podkast.ui.vm.PodcastSettingsViewModel
-import kotlinx.coroutines.delay
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun PodcastSettingsView(
     podcast: PodcastModel,
     onBack: () -> Unit
 ) {
     val db = LocalDatabase.current
-
     val vm = viewModel<PodcastSettingsViewModel>()
 
-    val subscription = remember { db.podcastSubscriptions().get(podcast.origin) }
+    val savedSubscription by remember { db.podcastSubscriptions().get(podcast.origin) }
         .collectAsState(null)
 
-    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+    var showNameDialog by remember { mutableStateOf(false) }
 
-    Scaffold(
-        Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        topBar = {
-            CenterAlignedTopAppBar(
-                scrollBehavior = scrollBehavior,
-                navigationIcon = {
-                    BackButton(
-                        icon = Icons.Rounded.Close,
-                        onClick = onBack
-                    )
-                },
-                title = {
-                    Text(
-                        text = stringResource(R.string.route_podcast_settings),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            )
-        }
-    ) { inset ->
-        LazyColumn(
-            modifier = Modifier
-                .padding(inset)
-                .fillMaxSize(),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
-        ) {
-            subscription.value?.let { subscription ->
-                item {
-                    SettingsHeader(
-                        label = stringResource(R.string.view_podcast_settings_details)
-                    )
-                }
-
-                item {
-                    val overrideTitle = remember { mutableStateOf("") }
-                    LaunchedEffect(podcast.title, podcast.overrideTitle) {
-                        overrideTitle.value = podcast.overrideTitle.ifBlank { podcast.title }
-                    }
-
-                    val isSame = overrideTitle.value == podcast.title
-
-                    LaunchedEffect(overrideTitle.value) {
-                        delay(1500)
-                        vm.setOverrideTitle(
-                            db, podcast, when(isSame) {
-                                true -> ""
-                                false -> overrideTitle.value
-                            }
-                        )
-                    }
-
-                    SettingsListItem(
-                        icon = {
-                            Icon(
-                                Icons.AutoMirrored.Rounded.Label,
-                                stringResource(R.string.view_podcast_settings_details_override_title)
-                            )
-                        },
-                        label = stringResource(R.string.view_podcast_settings_details_override_title),
-
-                        supportingContent = {
-                            Column {
-                                Text(stringResource(R.string.view_podcast_settings_details_override_title_description))
-
-                                Spacer(Modifier.height(16.dp))
-
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    TextField(
-                                        modifier = Modifier.weight(1f, true),
-
-                                        value = overrideTitle.value,
-                                        onValueChange = {
-                                            overrideTitle.value = it
-                                        },
-
-                                        singleLine = true
+    PodkastScreen(
+        title = stringResource(R.string.route_podcast_settings),
+        onBack = onBack
+    ) {
+        savedSubscription?.let { subscription ->
+            item {
+                SettingsGroup(title = stringResource(R.string.view_podcast_settings_details)) {
+                    SettingsRow(
+                        title = stringResource(R.string.view_podcast_settings_details_override_title),
+                        summary = podcast.fetchTitle(),
+                        icon = Icons.AutoMirrored.Rounded.Label.painter(),
+                        trailing = if(podcast.overrideTitle.isBlank()) null else {
+                            {
+                                IconButton(onClick = { vm.setOverrideTitle(db, podcast, "") }) {
+                                    Icon(
+                                        Icons.Rounded.Restore,
+                                        stringResource(R.string.view_podcast_settings_details_reset_title)
                                     )
-
-                                    AnimatedVisibility(
-                                        visible = !isSame,
-                                        enter = fadeIn() + expandIn(expandFrom = Alignment.CenterEnd),
-                                        exit = fadeOut() + shrinkOut(shrinkTowards = Alignment.CenterEnd)
-                                    ) {
-                                        IconButton(
-                                            onClick = {
-                                                overrideTitle.value = podcast.title
-                                                vm.setOverrideTitle(db, podcast, "")
-                                            }
-                                        ) {
-                                            Icon(Icons.Rounded.Restore, "")
-                                        }
-                                    }
                                 }
                             }
                         },
-
-                        index = 0,
-                        count = 1,
-
-                        onClick = { }
+                        onClick = { showNameDialog = true }
                     )
                 }
+            }
 
-                item {
-                    Spacer(Modifier.height(32.dp))
-                }
-
-                item {
-                    SettingsHeader(
-                        label = stringResource(R.string.view_podcast_settings_subscription)
-                    )
-                }
-
-                item {
-                    SettingsSwitchListItem(
+            item {
+                SettingsGroup(title = stringResource(R.string.view_podcast_settings_subscription)) {
+                    SettingsRow(
+                        title = stringResource(R.string.view_podcast_settings_subscription_enable_automatic_downloads),
+                        summary = stringResource(R.string.view_podcast_settings_subscription_enable_automatic_downloads_description),
+                        icon = Icons.Rounded.FileDownload.painter(),
                         checked = subscription.enableAutoDownload,
-                        onCheckedChange = {
-                            vm.toggleSubscriptionAutoDownload(db, subscription, it)
-                        },
-
-                        icon = {
-                            Icon(
-                                Icons.Rounded.FileDownload,
-                                stringResource(R.string.view_podcast_settings_subscription_enable_automatic_downloads)
-                            )
-                        },
-                        label = stringResource(R.string.view_podcast_settings_subscription_enable_automatic_downloads),
-                        description = stringResource(R.string.view_podcast_settings_subscription_enable_automatic_downloads_description),
-
+                        onCheckedChange = { vm.toggleSubscriptionAutoDownload(db, subscription, it) },
                         index = 0,
                         count = 2
                     )
-                }
 
-                item {
-                    SettingsSwitchListItem(
+                    SettingsRow(
+                        title = stringResource(R.string.view_podcast_settings_subscription_enable_notifications),
+                        summary = stringResource(R.string.view_podcast_settings_subscription_enable_notifications_description),
+                        icon = Icons.Rounded.Notifications.painter(),
                         checked = subscription.enableNotifications,
-                        onCheckedChange = {
-                            vm.toggleSubscriptionNotifications(db, subscription, it)
-                        },
-
-                        icon = {
-                            Icon(
-                                Icons.Rounded.Notifications,
-                                stringResource(R.string.view_podcast_settings_subscription_enable_notifications)
-                            )
-                        },
-                        label = stringResource(R.string.view_podcast_settings_subscription_enable_notifications),
-                        description = stringResource(R.string.view_podcast_settings_subscription_enable_notifications_description),
-
+                        onCheckedChange = { vm.toggleSubscriptionNotifications(db, subscription, it) },
                         index = 1,
                         count = 2
                     )
                 }
-
-                item {
-                    Spacer(Modifier.height(32.dp))
-                }
             }
+        }
 
-            item {
-                SettingsHeader(
-                    label = stringResource(R.string.view_podcast_settings_playback)
-                )
-            }
-
-            item {
-                val seconds = remember { mutableIntStateOf(podcast.skipBeginning) }
-                LaunchedEffect(podcast.skipBeginning) { seconds.value = podcast.skipBeginning }
-
-                SettingsSecondsSliderListItem(
-                    icon = {
-                        Icon(
-                            Icons.Rounded.SkipNext,
-                            stringResource(R.string.view_podcast_settings_playback_skip_begin_of_show)
-                        )
-                    },
+        item {
+            SettingsGroup(title = stringResource(R.string.view_podcast_settings_playback)) {
+                SecondsField(
                     label = stringResource(R.string.view_podcast_settings_playback_skip_begin_of_show),
-
-                    value = seconds.value,
-                    onValueChange = { seconds.value = it },
-
-                    max = 180,
-
-                    onValueChangeFinished = {
-                        vm.setSkipBeginning(db, podcast, seconds.value)
-                    },
-
+                    value = podcast.skipBeginning,
+                    onValueChange = { vm.setSkipBeginning(db, podcast, it) },
+                    range = 0..180,
                     index = 0,
                     count = 2
                 )
-            }
 
-            item {
-                val seconds = remember { mutableIntStateOf(0) }
-                LaunchedEffect(podcast.skipEnding) { seconds.value = podcast.skipEnding }
-
-                SettingsSecondsSliderListItem(
-                    icon = {
-                        Icon(
-                            Icons.Rounded.SkipPrevious,
-                            stringResource(R.string.view_podcast_settings_playback_skp_end_of_show)
-                        )
-                    },
+                SecondsField(
                     label = stringResource(R.string.view_podcast_settings_playback_skp_end_of_show),
-
-                    value = seconds.value,
-                    onValueChange = { seconds.value = it },
-
-                    max = 180,
-
-                    onValueChangeFinished = {
-                        vm.setSkipEnding(db, podcast, seconds.value)
-                    },
-
+                    value = podcast.skipEnding,
+                    onValueChange = { vm.setSkipEnding(db, podcast, it) },
+                    range = 0..180,
                     index = 1,
                     count = 2
                 )
             }
         }
     }
+
+    if(showNameDialog) NameDialog(
+        title = stringResource(R.string.view_podcast_settings_details_override_title),
+        label = stringResource(R.string.view_podcast_settings_details_override_title_description),
+        confirmLabel = stringResource(R.string.common_action_save),
+        cancelLabel = stringResource(R.string.common_action_abort),
+        clearIcon = Icons.Rounded.Close.painter(),
+        clearLabel = stringResource(R.string.common_action_clear),
+        initial = podcast.fetchTitle(),
+        onConfirm = {
+            showNameDialog = false
+            vm.setOverrideTitle(db, podcast, if(it == podcast.title) "" else it)
+        },
+        onDismiss = { showNameDialog = false }
+    )
 }

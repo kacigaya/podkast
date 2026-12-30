@@ -1,13 +1,7 @@
 package app.podkast.ui.route.settings.pane
 
 import android.annotation.SuppressLint
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
+import android.content.Context
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoGraph
 import androidx.compose.material.icons.rounded.Bedtime
@@ -16,34 +10,27 @@ import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Update
-import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.work.ExistingWorkPolicy
+import androidx.work.ListenableWorker
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.OutOfQuotaPolicy
 import androidx.work.WorkManager
+import app.kit.ui.SettingsGroup
+import app.kit.ui.SettingsRow
 import app.podkast.background.work.DeletePlayedDownloadsWork
 import app.podkast.background.work.FixSeedColorsWork
 import app.podkast.background.worker.NightlyWorker
 import app.podkast.background.worker.PeriodicPodcastUpdateWorker
-import app.podkast.ui.component.settings.SettingsListItem
-import app.podkast.ui.component.settings.SettingsSwitchListItem
+import app.podkast.ui.component.layout.PodkastScreen
+import app.podkast.ui.component.layout.painter
 import app.podkast.ui.helper.LocalDatabase
 import app.podkast.ui.helper.LocalSettingsRepository
 import app.podkast.ui.route.settings.SettingsPaneKey
-import app.podkast.ui.vm.SettingsViewModel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
@@ -52,154 +39,79 @@ import kotlinx.serialization.Serializable
 @Serializable
 class SettingsDebugKey : SettingsPaneKey()
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsDebugPane(
-    navigationIcon: @Composable () -> Unit
+    onBack: () -> Unit
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
     val db = LocalDatabase.current
-    val settingsRepository = LocalSettingsRepository.current
+    val debug = LocalSettingsRepository.current.debug
 
-    val vm = viewModel { SettingsViewModel(db, settingsRepository) }
+    val enableUpdateNotification by debug.enableUpdateNotification.collectAsState(false)
+    val enableNightlyNotification by debug.enableNightlyNotification.collectAsState(false)
 
-    Scaffold(
-        topBar = {
-            CenterAlignedTopAppBar(
-                navigationIcon = navigationIcon,
-
-                title = {
-                    Text("Debug")
-                }
-            )
-        }
+    PodkastScreen(
+        title = "Debug",
+        onBack = onBack
     ) {
-        LazyColumn(
-            Modifier
-                .padding(it)
-                .fillMaxSize(),
-            contentPadding = PaddingValues(16.dp),
-
-            verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
-        ) {
-            item {
-                val enableUpdateNotification =
-                    vm.repository.debug.enableUpdateNotification.collectAsState(false)
-
-                SettingsSwitchListItem(
-                    checked = enableUpdateNotification.value,
-                    onCheckedChange = {
-                        scope.launch {
-                            vm.repository.debug.setEnableUpdateNotification(it)
-                        }
-                    },
-
-                    icon = {
-                        Icon(Icons.Rounded.Notifications, "")
-                    },
-                    label = "Enable update notifications",
-                    description = "Receive debug notifications when periodic podcast updates run",
-
+        item {
+            SettingsGroup {
+                SettingsRow(
+                    title = "Enable update notifications",
+                    summary = "Receive debug notifications when periodic podcast updates run",
+                    icon = Icons.Rounded.Notifications.painter(),
+                    checked = enableUpdateNotification,
+                    onCheckedChange = { scope.launch { debug.setEnableUpdateNotification(it) } },
                     index = 0,
                     count = 2
                 )
-            }
 
-            item {
-                val enableNightlyNotification =
-                    vm.repository.debug.enableNightlyNotification.collectAsState(false)
-
-                SettingsSwitchListItem(
-                    checked = enableNightlyNotification.value,
-                    onCheckedChange = {
-                        scope.launch {
-                            vm.repository.debug.setEnableNightlyNotification(it)
-                        }
-                    },
-
-                    icon = {
-                        Icon(Icons.Rounded.Notifications, "")
-                    },
-                    label = "Enable nightly notifications",
-                    description = "Receive debug notifications when nightly tasks run",
-
+                SettingsRow(
+                    title = "Enable nightly notifications",
+                    summary = "Receive debug notifications when nightly tasks run",
+                    icon = Icons.Rounded.Notifications.painter(),
+                    checked = enableNightlyNotification,
+                    onCheckedChange = { scope.launch { debug.setEnableNightlyNotification(it) } },
                     index = 1,
                     count = 2
                 )
             }
+        }
 
-            item {
-                Spacer(Modifier.height(16.dp))
-            }
-
-            item {
-                SettingsListItem(
-                    icon = {
-                        Icon(Icons.Rounded.Update, "")
-                    },
-                    label = "Run podcast update worker",
-                    description = "Fetch all podcast feeds for updates",
-
+        item {
+            SettingsGroup {
+                SettingsRow(
+                    title = "Run podcast update worker",
+                    summary = "Fetch all podcast feeds for updates",
+                    icon = Icons.Rounded.Update.painter(),
                     index = 0,
-                    count = 3,
-
+                    count = 6,
                     onClick = {
-                        WorkManager.getInstance(context)
-                            .enqueueUniqueWork(
-                                uniqueWorkName = "PeriodicPodcastUpdateWorkerInstant",
-                                existingWorkPolicy = ExistingWorkPolicy.KEEP,
-                                request = OneTimeWorkRequestBuilder<PeriodicPodcastUpdateWorker>()
-                                    .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
-                                    .build()
-                            )
+                        runNow<PeriodicPodcastUpdateWorker>(context, "PeriodicPodcastUpdateWorkerInstant")
                     }
                 )
-            }
 
-            item {
-                SettingsListItem(
-                    icon = {
-                        Icon(Icons.Rounded.Bedtime, "")
-                    },
-                    label = "Run nightly worker",
-                    description = "Run all nightly tasks",
-
+                SettingsRow(
+                    title = "Run nightly worker",
+                    summary = "Run all nightly tasks",
+                    icon = Icons.Rounded.Bedtime.painter(),
                     index = 1,
                     count = 6,
-
-                    onClick = {
-                        WorkManager.getInstance(context)
-                            .enqueueUniqueWork(
-                                uniqueWorkName = "DailyWorker-Once",
-                                existingWorkPolicy = ExistingWorkPolicy.KEEP,
-                                request = OneTimeWorkRequestBuilder<NightlyWorker>()
-                                    .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
-                                    .build()
-                            )
-                    }
+                    onClick = { runNow<NightlyWorker>(context, "DailyWorker-Once") }
                 )
-            }
 
-            item {
-                SettingsListItem(
-                    icon = {
-                        Icon(Icons.Rounded.CleaningServices, "")
-                    },
-                    label = "Delete latest episodes",
-                    description = "Delete last episodes from each podcast",
-
+                SettingsRow(
+                    title = "Delete latest episodes",
+                    summary = "Delete last episodes from each podcast",
+                    icon = Icons.Rounded.CleaningServices.painter(),
                     index = 2,
                     count = 6,
-
                     onClick = {
                         scope.launch {
-                            val podcasts = db.podcasts().allSync()
-
-                            podcasts.forEach {
+                            db.podcasts().allSync().forEach {
                                 val episodes = db.podcastEpisodes().all(it.origin).first()
-
                                 db.podcastEpisodes().delete(episodes.first().episode.id)
                                 db.podcastSubscriptions()
                                     .storeCacheValues(it.origin, "", "", "")
@@ -207,66 +119,44 @@ fun SettingsDebugPane(
                         }
                     }
                 )
-            }
 
-            item {
-                SettingsListItem(
-                    icon = {
-                        Icon(Icons.Rounded.Palette, "")
-                    },
-                    label = "Fix seed colors",
-                    description = "Create seed colors for all podcasts",
-
+                SettingsRow(
+                    title = "Fix seed colors",
+                    summary = "Create seed colors for all podcasts",
+                    icon = Icons.Rounded.Palette.painter(),
                     index = 3,
                     count = 6,
-
-                    onClick = {
-                        scope.launch {
-                            val fix = FixSeedColorsWork(context, db)
-                            fix.doWork()
-                        }
-                    }
+                    onClick = { scope.launch { FixSeedColorsWork(context, db).doWork() } }
                 )
-            }
 
-            item {
-                SettingsListItem(
-                    icon = {
-                        Icon(Icons.Rounded.DeleteSweep, "")
-                    },
-                    label = "Delete all played downloads",
-                    description = "Run delete played downloads work",
-
+                SettingsRow(
+                    title = "Delete all played downloads",
+                    summary = "Run delete played downloads work",
+                    icon = Icons.Rounded.DeleteSweep.painter(),
                     index = 4,
                     count = 6,
-
-                    onClick = {
-                        scope.launch {
-                            val fix = DeletePlayedDownloadsWork(context, db)
-                            fix.doWork()
-                        }
-                    }
+                    onClick = { scope.launch { DeletePlayedDownloadsWork(context, db).doWork() } }
                 )
-            }
 
-            item {
-                SettingsListItem(
-                    icon = {
-                        Icon(Icons.Rounded.AutoGraph, "")
-                    },
-                    label = "Delete update podcast statistics",
-                    description = "This will reset the update podcast data usage estimate",
-
+                SettingsRow(
+                    title = "Delete update podcast statistics",
+                    summary = "This will reset the update podcast data usage estimate",
+                    icon = Icons.Rounded.AutoGraph.painter(),
                     index = 5,
                     count = 6,
-
-                    onClick = {
-                        scope.launch {
-                            db.statisticsUpdatePodcastRun().clear()
-                        }
-                    }
+                    onClick = { scope.launch { db.statisticsUpdatePodcastRun().clear() } }
                 )
             }
         }
     }
+}
+
+private inline fun <reified W : ListenableWorker> runNow(context: Context, name: String) {
+    WorkManager.getInstance(context).enqueueUniqueWork(
+        uniqueWorkName = name,
+        existingWorkPolicy = ExistingWorkPolicy.KEEP,
+        request = OneTimeWorkRequestBuilder<W>()
+            .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
+            .build()
+    )
 }

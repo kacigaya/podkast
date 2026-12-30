@@ -4,31 +4,26 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.Podcasts
+import androidx.compose.material.icons.rounded.RssFeed
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.UploadFile
 import androidx.compose.material3.Badge
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MediumExtendedFloatingActionButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
@@ -36,25 +31,27 @@ import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.paging.compose.collectAsLazyPagingItems
+import app.kit.ui.AddAction
+import app.kit.ui.AddMenu
+import app.kit.ui.StatusMessage
 import app.podkast.R
 import app.podkast.api.db.model.PodcastEpisodeModel
-import app.podkast.ui.component.layout.InfoLayout
 import app.podkast.ui.component.layout.Section
 import app.podkast.ui.component.layout.SectionCarousel
+import app.podkast.ui.component.layout.painter
 import app.podkast.ui.component.media.FloatingMediaPlayerBreakpoint
 import app.podkast.ui.component.media.FloatingMediaPlayerSpacer
 import app.podkast.ui.component.media.LocalFloatingMediaPlayerHeight
@@ -83,6 +80,7 @@ fun HomeRoute(
     onClickLocallyAvailable: () -> Unit,
 
     onClickAddPodcast: () -> Unit,
+    onClickImport: () -> Unit,
 
     onClickDiscover: () -> Unit,
 
@@ -124,7 +122,9 @@ fun HomeRoute(
 
     val listState = rememberLazyListState()
 
-    val expandedFab by remember { derivedStateOf { listState.firstVisibleItemIndex == 0 } }
+    var addMenuExpanded by remember { mutableStateOf(false) }
+    val disableApplePodcastsApi by settingsRepository.privacy.disableApplePodcastsApi
+        .collectAsState(false)
 
     BoxWithConstraints {
         Scaffold(
@@ -155,28 +155,6 @@ fun HomeRoute(
                         }
                     }
                 )
-            },
-            floatingActionButton = {
-                MediumExtendedFloatingActionButton(
-                    modifier = Modifier.padding(
-                        bottom = if(maxWidth <= FloatingMediaPlayerBreakpoint)
-                            LocalFloatingMediaPlayerHeight.current
-                        else
-                            0.dp
-                    ),
-                    expanded = expandedFab,
-                    text = {
-                        Text(stringResource(R.string.common_action_add))
-                    },
-                    icon = {
-                        Icon(
-                            Icons.Rounded.Add,
-                            contentDescription = stringResource(R.string.common_action_add),
-                            modifier = Modifier.size(FloatingActionButtonDefaults.MediumIconSize),
-                        )
-                    },
-                    onClick = onClickAddPodcast
-                )
             }
         ) { inset ->
             Box(
@@ -190,35 +168,15 @@ fun HomeRoute(
                     newEpisodesPager,
                     locallyAvailablePager,
                     isEmpty = {
-                        InfoLayout(
-                            icon = Icons.Rounded.Podcasts,
-                            title = {
-                                stringResource(R.string.route_home_empty_title)
-                            },
-                            content = {
-                                Text(
-                                    text = stringResource(R.string.route_home_empty_text),
-                                    textAlign = TextAlign.Center
-                                )
-
-                                Spacer(Modifier.height(32.dp))
-
-                                Button(
-                                    onClick = {
-                                        onClickDiscover()
-                                    }
-                                ) {
-                                    Icon(
-                                        Icons.Rounded.Explore,
-                                        contentDescription = stringResource(R.string.route_discover),
-                                        modifier = Modifier.size(ButtonDefaults.IconSize),
-                                    )
-
-                                    Spacer(Modifier.size(ButtonDefaults.IconSpacing))
-
-                                    Text(stringResource(R.string.route_discover))
-                                }
-                            }
+                        StatusMessage(
+                            modifier = Modifier.fillMaxSize(),
+                            title = stringResource(R.string.route_home_empty_title),
+                            body = stringResource(R.string.route_home_empty_text),
+                            icon = Icons.Rounded.Podcasts.painter(),
+                            iconShape = statusShape,
+                            animateIcon = true,
+                            actionLabel = stringResource(R.string.route_discover),
+                            onAction = onClickDiscover
                         )
                     }
                 ) {
@@ -401,6 +359,36 @@ fun HomeRoute(
                         }
                     }
                 }
+
+                AddMenu(
+                    modifier = Modifier.padding(
+                        bottom = if(this@BoxWithConstraints.maxWidth <= FloatingMediaPlayerBreakpoint)
+                            LocalFloatingMediaPlayerHeight.current
+                        else
+                            0.dp
+                    ),
+                    expanded = addMenuExpanded,
+                    onExpandedChange = { addMenuExpanded = it },
+                    actions = listOfNotNull(
+                        AddAction(
+                            stringResource(R.string.route_discover),
+                            Icons.Rounded.Explore.painter(),
+                            onClickDiscover
+                        ).takeUnless { disableApplePodcastsApi },
+                        AddAction(
+                            stringResource(R.string.common_rss_feed_address),
+                            Icons.Rounded.RssFeed.painter(),
+                            onClickAddPodcast
+                        ),
+                        AddAction(
+                            stringResource(R.string.route_import_ompl),
+                            Icons.Rounded.UploadFile.painter(),
+                            onClickImport
+                        )
+                    ),
+                    icon = Icons.Rounded.Add.painter(),
+                    label = stringResource(R.string.route_add_podcast)
+                )
             }
         }
     }

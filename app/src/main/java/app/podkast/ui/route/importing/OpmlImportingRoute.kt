@@ -17,19 +17,15 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AttachFile
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.UploadFile
 import androidx.compose.material3.BottomAppBar
 import androidx.compose.material3.BottomAppBarDefaults
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -44,27 +40,24 @@ import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import app.kit.theme.Space
+import app.kit.ui.ProgressRow
+import app.kit.ui.StatusMessage
 import app.podkast.R
 import app.podkast.manager.PodcastManager
 import app.podkast.ui.component.common.BackButton
-import app.podkast.ui.component.layout.ErrorLayout
-import app.podkast.ui.component.layout.InfoLayout
-import app.podkast.ui.component.layout.LoadingLayout
-import app.podkast.ui.component.layout.StateIconLayout
+import app.podkast.ui.component.layout.DoneMessage
+import app.podkast.ui.component.layout.painter
 import app.podkast.ui.helper.LocalDatabase
-import app.podkast.ui.theme.Typography
 import app.podkast.ui.vm.importing.OpmlImportingViewModel
 import app.podkast.ui.vm.importing.State
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -80,33 +73,6 @@ fun OpmlImportingRoute(
         ActivityResultContracts.OpenDocument()
     ) { uri: Uri? ->
         uri?.let { vm.selectFile(context, db, uri) }
-    }
-
-    @Composable
-    fun SelectOpmlFileButton() {
-        val size = ButtonDefaults.MediumContainerHeight
-        Button(
-            onClick = {
-                pickFileLauncher.launch(
-                    arrayOf("*/*")
-                )
-            },
-            modifier = Modifier.heightIn(size),
-            contentPadding = ButtonDefaults.contentPaddingFor(size),
-        ) {
-            Icon(
-                imageVector = Icons.Filled.AttachFile,
-                contentDescription = stringResource(R.string.common_action_select_file),
-                modifier = Modifier.size(ButtonDefaults.iconSizeFor(size)),
-            )
-
-            Spacer(Modifier.size(ButtonDefaults.iconSpacingFor(size)))
-
-            Text(
-                text = stringResource(R.string.common_action_select_file),
-                style = ButtonDefaults.textStyleFor(size)
-            )
-        }
     }
 
     Scaffold(
@@ -154,55 +120,26 @@ fun OpmlImportingRoute(
                 targetState = vm.state.value
             ) { state ->
                 when(state) {
-                    is State.SelectFile -> {
-                        InfoLayout(
-                            icon = Icons.Rounded.UploadFile,
-                            title = { stringResource(R.string.route_import_select_backup_file) }
-                        ) {
-                            Text(
-                                text = stringResource(R.string.route_import_select_backup_file_text_opml),
-                                textAlign = TextAlign.Center
-                            )
+                    is State.SelectFile -> StatusMessage(
+                        modifier = Modifier.fillMaxSize(),
+                        title = stringResource(R.string.route_import_select_backup_file),
+                        body = stringResource(R.string.route_import_select_backup_file_text_opml),
+                        icon = Icons.Rounded.UploadFile.painter(),
+                        iconShape = statusShape,
+                        animateIcon = true,
+                        actionLabel = stringResource(R.string.common_action_select_file),
+                        onAction = { pickFileLauncher.launch(arrayOf("*/*")) }
+                    )
 
-                            Spacer(Modifier.height(32.dp))
-
-                            SelectOpmlFileButton()
-                        }
-                    }
-
-                    is State.InvalidFile -> {
-                        ErrorLayout(
-                            title = { stringResource(R.string.route_import_invalid_file) }
-                        ) {
-                            Text(
-                                text = stringResource(R.string.route_import_invalid_file_text_opml),
-                                textAlign = TextAlign.Center
-                            )
-
-                            Spacer(Modifier.height(32.dp))
-
-                            SelectOpmlFileButton()
-
-                            Spacer(Modifier.height(48.dp))
-
-                            LazyColumn(
-                                Modifier
-                                    .fillMaxWidth()
-                                    .heightIn(max = 300.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally
-                            ) {
-                                item {
-                                    Text(
-                                        modifier = Modifier.alpha(0.4f),
-                                        text = state.reason,
-                                        fontFamily = FontFamily.Monospace,
-                                        fontSize = 10.sp,
-                                        lineHeight = 10.sp
-                                    )
-                                }
-                            }
-                        }
-                    }
+                    is State.InvalidFile -> StatusMessage(
+                        modifier = Modifier.fillMaxSize(),
+                        title = stringResource(R.string.route_import_invalid_file),
+                        body = "${stringResource(R.string.route_import_invalid_file_text_opml)}\n\n${state.reason}",
+                        icon = Icons.Rounded.NewReleases.painter(),
+                        iconShape = statusShape,
+                        actionLabel = stringResource(R.string.common_action_select_file),
+                        onAction = { pickFileLauncher.launch(arrayOf("*/*")) }
+                    )
 
                     is State.SelectOutlines -> {
                         val count = state.file.body.outlines.size
@@ -218,7 +155,7 @@ fun OpmlImportingRoute(
                                         modifier = Modifier.fillMaxWidth(),
                                         text = state.file.head.title,
                                         maxLines = 1,
-                                        style = Typography.headlineMediumEmphasized,
+                                        style = MaterialTheme.typography.headlineMediumEmphasized,
                                         overflow = TextOverflow.Ellipsis,
                                         textAlign = TextAlign.Center
                                     )
@@ -300,26 +237,18 @@ fun OpmlImportingRoute(
                     }
 
                     is State.Unpacking -> {
-                        LoadingLayout(
-                            size = 96.dp,
-                            additionalContent = {
-                                Spacer(Modifier.height(16.dp))
+                        val title = stringResource(R.string.route_import_unpacking)
 
-                                Text(
-                                    text = stringResource(R.string.route_import_unpacking)
-                                )
-                            }
+                        ProgressRow(
+                            modifier = Modifier.padding(Space.S16),
+                            title = title,
+                            progress = { vm.progress.floatValue },
+                            progressLabel = title,
+                            icon = Icons.Rounded.Download.painter()
                         )
                     }
 
-                    is State.Done -> {
-                        StateIconLayout(
-                            icon = Icons.Rounded.Check,
-                            contentDescription = stringResource(R.string.common_done)
-                        ) {
-                            onBack()
-                        }
-                    }
+                    is State.Done -> DoneMessage(onBack)
                 }
             }
         }

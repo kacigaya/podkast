@@ -18,6 +18,7 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Explore
+import androidx.compose.material.icons.rounded.NewReleases
 import androidx.compose.material.icons.rounded.SearchOff
 import androidx.compose.material3.AppBarWithSearch
 import androidx.compose.material3.ExpandedFullScreenContainedSearchBar
@@ -26,22 +27,20 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.SearchBarState
 import androidx.compose.material3.SearchBarValue
-import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import app.kit.ui.StatusMessage
 import app.podkast.R
 import app.podkast.ui.component.common.CommonSearchInputField
 import app.podkast.ui.component.common.PoweredByApplePodcastsBadge
-import app.podkast.ui.component.layout.ErrorLayout
-import app.podkast.ui.component.layout.InfoLayout
-import app.podkast.ui.component.layout.LoadingLayout
+import app.podkast.ui.component.layout.painter
+import app.podkast.ui.component.model.PodcastGridSkeleton
 import app.podkast.ui.component.model.PodcastPreviewCard
 import app.podkast.ui.dialog.bottomsheet.PodcastPreviewBottomSheet
 import app.podkast.ui.helper.LocalDatabase
@@ -127,31 +126,29 @@ private fun BoxScope.SearchContent(
     ) { state ->
         when(state) {
             is DiscoverSearchState.Idle -> {
-                InfoLayout(
-                    icon = Icons.Rounded.Explore,
-                    title = { stringResource(R.string.route_discover_search_title) }
-                ) {
-                    Text(
-                        text = stringResource(R.string.route_discover_search_text),
-                        textAlign = TextAlign.Center
-                    )
-                }
+                StatusMessage(
+                    modifier = Modifier.fillMaxSize(),
+                    title = stringResource(R.string.route_discover_search_title),
+                    body = stringResource(R.string.route_discover_search_text),
+                    icon = Icons.Rounded.Explore.painter(),
+                    iconShape = statusShape,
+                    animateIcon = true
+                )
             }
 
             is DiscoverSearchState.Loading -> {
-                LoadingLayout()
+                PodcastGridSkeleton()
             }
 
             is DiscoverSearchState.Empty -> {
-                InfoLayout(
-                    icon = Icons.Rounded.SearchOff,
-                    title = { stringResource(R.string.route_discover_search_empty_title) }
-                ) {
-                    Text(
-                        text = stringResource(R.string.route_discover_search_empty_text),
-                        textAlign = TextAlign.Center
-                    )
-                }
+                StatusMessage(
+                    modifier = Modifier.fillMaxSize(),
+                    title = stringResource(R.string.route_discover_search_empty_title),
+                    body = stringResource(R.string.route_discover_search_empty_text),
+                    icon = Icons.Rounded.SearchOff.painter(),
+                    iconShape = statusShape,
+                    animateIcon = true
+                )
             }
 
             is DiscoverSearchState.Done -> {
@@ -182,9 +179,14 @@ private fun BoxScope.SearchContent(
             }
 
             is DiscoverSearchState.Error -> {
-                ErrorLayout {
-                    Text(state.error)
-                }
+                StatusMessage(
+                    modifier = Modifier.fillMaxSize(),
+                    title = stringResource(R.string.layout_error_title),
+                    body = state.error,
+                    icon = Icons.Rounded.NewReleases.painter(),
+                    iconShape = statusShape,
+                    animateIcon = true
+                )
             }
         }
     }

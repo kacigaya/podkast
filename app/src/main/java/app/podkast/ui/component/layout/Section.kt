@@ -15,15 +15,14 @@ import androidx.compose.material.icons.rounded.DoubleArrow
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import app.kit.ui.SectionTitle
 import app.podkast.R
-import app.podkast.ui.theme.Typography
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -54,11 +53,7 @@ fun Section(
                     Spacer(Modifier.width(8.dp))
                 }
 
-                Text(
-                    text = title,
-                    color = MaterialTheme.colorScheme.primary,
-                    style = Typography.titleMediumEmphasized
-                )
+                SectionTitle(title)
 
                 Spacer(Modifier.width(8.dp))
 

@@ -9,6 +9,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -24,7 +25,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import app.podkast.ui.component.common.SwitchableDynamicMaterialExpressiveTheme
 import app.podkast.ui.component.media.MediaItemListItem
 import app.podkast.ui.helper.LocalSettingsRepository
-import app.podkast.ui.theme.Typography
 import app.podkast.ui.vm.MediaPlayerViewModel
 import app.podkast.utils.getEpisodeId
 import app.podkast.utils.getOrigin
@@ -73,7 +73,7 @@ fun MediaPlayerQueueBottomSheet(
                     Text(
                         modifier = Modifier.fillMaxWidth(),
                         text = "Next up",
-                        style = Typography.headlineMedium,
+                        style = MaterialTheme.typography.headlineMedium,
                         textAlign = TextAlign.Center
                     )
                 }

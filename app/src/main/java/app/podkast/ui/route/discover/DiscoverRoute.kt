@@ -1,6 +1,7 @@
 package app.podkast.ui.route.discover
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -13,7 +14,9 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.NewReleases
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -26,6 +29,7 @@ import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -36,16 +40,20 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import app.kit.theme.Space
+import app.kit.ui.Banner
+import app.kit.ui.StatusMessage
 import app.podkast.R
 import app.podkast.ui.component.common.PoweredByApplePodcastsBadge
-import app.podkast.ui.component.layout.ErrorLayout
-import app.podkast.ui.component.layout.LoadingLayout
+import app.podkast.ui.component.layout.painter
 import app.podkast.ui.component.media.FloatingMediaPlayerSpacer
 import app.podkast.ui.component.media.LocalFloatingMediaPlayerHeight
+import app.podkast.ui.component.model.PodcastGridSkeleton
 import app.podkast.ui.component.model.PodcastPreviewCard
 import app.podkast.ui.dialog.CountryCodeSelectorDialog
 import app.podkast.ui.dialog.bottomsheet.PodcastPreviewBottomSheet
 import app.podkast.ui.helper.LocalSettingsRepository
+import app.podkast.ui.helper.rememberOnline
 import app.podkast.ui.vm.discover.DiscoverViewModel
 import app.podkast.ui.vm.discover.State
 import app.podkast.ui.vm.discover.Topics
@@ -80,6 +88,13 @@ fun DiscoverRoute(
     val searchBarState = rememberSearchBarState()
 
     val pagerState = rememberPagerState { Topics.entries.size }
+
+    val online by rememberOnline()
+
+    LaunchedEffect(online) {
+        if(online && vm.states[pagerState.currentPage] is State.Error)
+            vm.retry(discoverCountryCode.value, pagerState.currentPage)
+    }
 
     val showCountryCodeSelector = remember { mutableStateOf(false) }
 
@@ -120,6 +135,15 @@ fun DiscoverRoute(
                 .fillMaxSize()
         ) {
             Column {
+                AnimatedVisibility(!online) {
+                    Banner(
+                        modifier = Modifier.padding(Space.S16),
+                        title = stringResource(R.string.common_offline),
+                        text = stringResource(R.string.route_discover_offline_text),
+                        icon = Icons.Rounded.CloudOff.painter()
+                    )
+                }
+
                 val selectedTopic = Topics.entries[pagerState.currentPage]
 
                 PrimaryScrollableTabRow(
@@ -165,7 +189,7 @@ fun DiscoverRoute(
                         ) { state ->
                             when(state) {
                                 is State.Loading -> {
-                                    LoadingLayout()
+                                    PodcastGridSkeleton()
                                 }
 
                                 is State.Done -> {
@@ -197,9 +221,16 @@ fun DiscoverRoute(
                                 }
 
                                 is State.Error -> {
-                                    ErrorLayout {
-                                        Text(state.error)
-                                    }
+                                    StatusMessage(
+                                        modifier = Modifier.fillMaxSize(),
+                                        title = stringResource(R.string.layout_error_title),
+                                        body = state.error,
+                                        icon = Icons.Rounded.NewReleases.painter(),
+                                        iconShape = statusShape,
+                                        animateIcon = true,
+                                        actionLabel = stringResource(R.string.common_action_try_again),
+                                        onAction = { vm.retry(discoverCountryCode.value, index) }
+                                    )
                                 }
                             }
                         }

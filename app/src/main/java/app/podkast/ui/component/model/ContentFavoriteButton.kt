@@ -14,7 +14,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.res.stringResource
 import app.podkast.R
-import app.podkast.api.db.model.SystemLists
+import app.podkast.manager.setFavorite
 import app.podkast.ui.helper.LocalDatabase
 import kotlinx.coroutines.launch
 
@@ -33,30 +33,7 @@ fun ContentFavoriteButton(
     FilledIconToggleButton(
         checked = isFavorite.value,
         onCheckedChange = {
-            scope.launch {
-                if(isFavorite.value) {
-                    val item = db.listItems().get(
-                        listId = SystemLists.FAVORITES.id,
-                        contentId = contentId
-                    )
-
-                    db.listItems().deleteAndReindex(
-                        listId = item.listId,
-                        itemId = item.id,
-                        deletedPosition = item.position
-                    )
-                } else {
-                    val position = db.listItems().getNextPosition(SystemLists.FAVORITES.id)
-                        ?: 0
-
-                    db.listItems().addListItemAndRefreshItemCount(
-                        listId = SystemLists.FAVORITES.id,
-                        contentId = contentId,
-                        isPodcast = isPodcast,
-                        position = position
-                    )
-                }
-            }
+            scope.launch { db.setFavorite(contentId, isPodcast, !isFavorite.value) }
         },
 
         colors = colors

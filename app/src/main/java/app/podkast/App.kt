@@ -2,6 +2,9 @@ package app.podkast
 
 import android.app.Application
 import android.content.Context
+import app.kit.update.UpdateController
+import app.kit.update.UpdateSource
+import app.podkast.BuildConfig
 import app.podkast.background.worker.NightlyWorker
 import app.podkast.background.worker.PeriodicPodcastUpdateWorker
 import app.podkast.background.worker.sync.PartialSynchronizationWorker
@@ -14,6 +17,19 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class App : Application(), SingletonImageLoader.Factory {
+
+    val updates by lazy {
+        UpdateController(
+            context = this,
+            scope = MainScope(),
+            source = UpdateSource(
+                owner = "kacigaya",
+                repo = "podkast",
+                userAgent = "Podkast/${BuildConfig.VERSION_NAME}"
+            ) { "podkast-$it.apk" },
+            currentVersion = BuildConfig.VERSION_NAME
+        )
+    }
     override fun onCreate() {
         super.onCreate()
 

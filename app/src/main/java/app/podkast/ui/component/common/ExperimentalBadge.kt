@@ -20,7 +20,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.podkast.R
-import app.podkast.ui.theme.Typography
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -47,7 +46,7 @@ fun ExperimentalBadge(
 
             Text(
                 text = stringResource(R.string.common_experimental),
-                style = Typography.labelMedium
+                style = MaterialTheme.typography.labelMedium
             )
         }
     }

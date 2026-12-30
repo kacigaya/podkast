@@ -1,118 +1,100 @@
 package app.podkast.ui.dialog.bottomsheet.media
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Alarm
 import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Slider
-import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import app.kit.theme.Space
+import app.kit.ui.SettingsGroup
+import app.kit.ui.SettingsRow
+import app.kit.ui.SliderRow
+import app.kit.ui.TimeDialog
+import app.kit.ui.rememberTimeFormatter
 import app.podkast.R
-import app.podkast.ui.theme.Typography
+import app.podkast.ui.component.layout.painter
 import app.podkast.ui.vm.MediaPlayerViewModel
+import java.time.Instant
+import java.time.LocalTime
+import java.time.ZoneId
+import java.time.ZonedDateTime
+import kotlin.math.roundToInt
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MediaPlayerSleepTimerBottomSheet(
     onDismiss: () -> Unit
 ) {
     val vm = viewModel<MediaPlayerViewModel>()
 
-    var isSleepTimerEnabled by remember { mutableStateOf(false) }
-    var sliderSleepTimerState by remember { mutableStateOf<Float?>(null) }
+    val remaining by vm.getSleepTimerState()
+    var minutes by remember { mutableFloatStateOf(0f) }
+    var showTimeDialog by remember { mutableStateOf(false) }
 
-    val sleepTimerState = vm.getSleepTimerState()
-
-    LaunchedEffect(sleepTimerState.value) {
-        isSleepTimerEnabled = sleepTimerState.value != null
-        sliderSleepTimerState = sleepTimerState.value?.toFloat()
-    }
+    LaunchedEffect(remaining) { minutes = (remaining ?: 0).coerceIn(0, 90).toFloat() }
 
     ModalBottomSheet(
-        sheetState = rememberModalBottomSheetState(),
         onDismissRequest = onDismiss
     ) {
-        Column(
-            modifier = Modifier.padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            AnimatedContent(isSleepTimerEnabled) { isEnabled ->
-                Row(
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        modifier = Modifier.size(32.dp),
-                        imageVector = Icons.Rounded.Bedtime,
-                        contentDescription = stringResource(R.string.common_sleep_timer),
-                        tint = when(isEnabled) {
-                            true -> MaterialTheme.colorScheme.primary
-                            else -> MaterialTheme.colorScheme.onSurface
-                        }
-                    )
-
-                    Spacer(Modifier.width(16.dp))
-
-                    Text(
-                        text = when(isEnabled) {
-                            true -> stringResource(
-                                R.string.template_min,
-                                (sliderSleepTimerState ?: 5).toInt()
-                            )
-
-                            else -> stringResource(R.string.common_sleep_timer_off)
-                        },
-                        color = when(isEnabled) {
-                            true -> MaterialTheme.colorScheme.primary
-                            else -> MaterialTheme.colorScheme.onSurface
-                        },
-                        style = Typography.headlineMediumEmphasized
-                    )
-                }
-            }
-
-            Slider(
-                value = sliderSleepTimerState ?: 0f,
-                valueRange = 1f..90f,
-                steps = 17,
-                onValueChange = {
-                    sliderSleepTimerState = when(it) {
-                        1f -> null
-                        else -> it
-                    }
-
-                    isSleepTimerEnabled = sliderSleepTimerState != null
+        SettingsGroup(Modifier.padding(Space.S16)) {
+            SliderRow(
+                title = stringResource(R.string.common_sleep_timer),
+                value = minutes,
+                onValueChange = { minutes = it },
+                valueText = when(minutes) {
+                    0f -> stringResource(R.string.common_sleep_timer_off)
+                    else -> stringResource(R.string.template_min, minutes.roundToInt())
                 },
+                valueRange = 0f..90f,
+                steps = 17,
+                icon = Icons.Rounded.Bedtime.painter(),
                 onValueChangeFinished = {
                     vm.setSleepTimer(
-                        sliderSleepTimerState?.let { value ->
-                            System.currentTimeMillis() + (value.toInt() * 60L * 1000L)
-                        }
+                        if(minutes == 0f) null
+                        else System.currentTimeMillis() + minutes.roundToInt() * 60_000L
                     )
-                }
+                },
+                index = 0,
+                count = 2
+            )
+
+            SettingsRow(
+                title = stringResource(R.string.common_sleep_timer_stop_at),
+                summary = vm.sleepTimerTrigger?.let {
+                    rememberTimeFormatter().format(Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()))
+                },
+                icon = Icons.Rounded.Alarm.painter(),
+                index = 1,
+                count = 2,
+                onClick = { showTimeDialog = true }
             )
         }
     }
+
+    if(showTimeDialog) TimeDialog(
+        time = LocalTime.now().plusMinutes(30),
+        onConfirm = {
+            showTimeDialog = false
+
+            val now = ZonedDateTime.now()
+            val today = now.with(it)
+            val end = if(today.isAfter(now)) today else today.plusDays(1)
+            vm.setSleepTimer(end.toInstant().toEpochMilli())
+        },
+        onDismiss = { showTimeDialog = false },
+        title = stringResource(R.string.common_sleep_timer_stop_at),
+        confirmLabel = stringResource(R.string.common_action_save),
+        cancelLabel = stringResource(R.string.common_action_abort)
+    )
 }

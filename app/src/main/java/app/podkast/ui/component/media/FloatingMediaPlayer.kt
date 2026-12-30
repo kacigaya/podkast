@@ -31,6 +31,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconToggleButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearWavyProgressIndicator
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -48,13 +49,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import app.kit.ui.rememberMorphShape
 import app.podkast.ui.component.common.SwitchableDynamicMaterialExpressiveTheme
 import app.podkast.ui.dialog.ShimmerAsyncImage
 import app.podkast.ui.helper.LocalSettingsRepository
-import app.podkast.ui.theme.Typography
 import app.podkast.ui.vm.MediaPlayerViewModel
 
-val LocalFloatingMediaPlayerShown = compositionLocalOf { false }
 val LocalFloatingMediaPlayerHeight = compositionLocalOf { 0.dp }
 
 val FloatingMediaPlayerHeight = 70.dp
@@ -64,6 +64,7 @@ val FloatingMediaPlayerBreakpoint = FloatingMediaPlayerMaxWidth + 200.dp
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun FloatingMediaPlayer(
+    modifier: Modifier = Modifier,
     hide: Boolean = false,
     showMediaPlayerBottomSheet: Boolean = false,
     onMediaPlayerShownChange: (shown: Boolean) -> Unit,
@@ -82,7 +83,7 @@ fun FloatingMediaPlayer(
 
     val progressState = vm.getProgressState()
 
-    BoxWithConstraints {
+    BoxWithConstraints(modifier) {
         Box(
             Modifier.fillMaxSize(),
             contentAlignment = when(maxWidth > FloatingMediaPlayerBreakpoint) {
@@ -132,7 +133,14 @@ fun FloatingMediaPlayer(
                                             ShimmerAsyncImage(
                                                 modifier = Modifier
                                                     .size(54.dp)
-                                                    .clip(CircleShape),
+                                                    .clip(
+                                                        rememberMorphShape(
+                                                            when(vm.isPlaying) {
+                                                                true -> MaterialShapes.Cookie9Sided
+                                                                false -> MaterialShapes.Circle
+                                                            }
+                                                        )
+                                                    ),
 
                                                 model = mediaMetadata?.artworkUri,
                                                 contentDescription = null,
@@ -157,14 +165,14 @@ fun FloatingMediaPlayer(
                                             text = mediaMetadata?.title.toString(),
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis,
-                                            style = Typography.titleMediumEmphasized
+                                            style = MaterialTheme.typography.titleMediumEmphasized
                                         )
 
                                         Text(
                                             text = mediaMetadata?.subtitle.toString(),
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis,
-                                            style = Typography.labelMedium
+                                            style = MaterialTheme.typography.labelMedium
                                         )
                                     }
                                 }

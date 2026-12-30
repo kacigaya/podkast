@@ -12,6 +12,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.res.stringResource
 import app.podkast.R
 import app.podkast.api.db.model.PodcastEpisodeBundle
+import app.podkast.manager.setPlayed
 import app.podkast.ui.helper.LocalDatabase
 import kotlinx.coroutines.launch
 
@@ -29,46 +30,7 @@ fun PodcastEpisodeMarkAsPlayedButton(
     FilledIconToggleButton(
         checked = playState?.played == true,
         onCheckedChange = {
-            if(playState == null) return@FilledIconToggleButton
-
-            scope.launch {
-                if(!playState.played) {
-                    db.podcastEpisodes()
-                        .unnewAndUpdateNewEpisodesCount(
-                            origin = bundle.episode.origin,
-                            episodeId = bundle.episode.id
-                        )
-                }
-
-                if(playState.played) {
-                    db.podcastEpisodePlayStates().set(
-                        bundle.episode.id, 0, false
-                    )
-
-                    db.syncActions()
-                        .addPlayState(
-                            origin = bundle.episode.origin,
-                            episodeId = bundle.episode.id,
-                            audioUrl = bundle.episode.audioUrl,
-                            duration = bundle.episode.duration,
-                            state = 0,
-                            played = false
-                        )
-                } else {
-                    db.podcastEpisodePlayStates()
-                        .savePlayed(bundle.episode.id, true)
-
-                    db.syncActions()
-                        .addPlayState(
-                            origin = bundle.episode.origin,
-                            episodeId = bundle.episode.id,
-                            audioUrl = bundle.episode.audioUrl,
-                            duration = bundle.episode.duration,
-                            state = bundle.episode.duration,
-                            played = true
-                        )
-                }
-            }
+            if(playState != null) scope.launch { db.setPlayed(bundle, !playState.played) }
         },
 
         colors = colors

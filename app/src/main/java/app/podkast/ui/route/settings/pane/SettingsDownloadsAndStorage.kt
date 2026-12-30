@@ -1,39 +1,26 @@
 package app.podkast.ui.route.settings.pane
 
 import android.annotation.SuppressLint
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AutoDelete
 import androidx.compose.material.icons.rounded.CleaningServices
 import androidx.compose.material.icons.rounded.FileDownload
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.SignalCellularAlt
-import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import app.kit.ui.RadioRow
+import app.kit.ui.SettingsGroup
+import app.kit.ui.SettingsRow
 import app.podkast.R
-import app.podkast.ui.component.settings.SettingsSliderListItem
-import app.podkast.ui.component.settings.SettingsSwitchListItem
+import app.podkast.ui.component.layout.PodkastScreen
+import app.podkast.ui.component.layout.painter
 import app.podkast.ui.helper.LocalDatabase
 import app.podkast.ui.helper.LocalSettingsRepository
 import app.podkast.ui.route.settings.RoamingWarningDialog
@@ -48,194 +35,103 @@ import kotlinx.serialization.Serializable
 @Serializable
 class SettingsDownloadsAndStorageKey : SettingsPaneKey()
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsDownloadsAndStoragePane(
-    navigationIcon: @Composable () -> Unit
+    onBack: () -> Unit
 ) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
-
     val db = LocalDatabase.current
     val settingsRepository = LocalSettingsRepository.current
-
     val vm = viewModel { SettingsViewModel(db, settingsRepository) }
+    val behavior = settingsRepository.behavior
 
-    Scaffold(
-        topBar = {
-            CenterAlignedTopAppBar(
-                navigationIcon = navigationIcon,
+    val downloadMetered by behavior.downloadMetered.collectAsState(false)
+    val downloadInRoaming by behavior.downloadInRoaming.collectAsState(false)
+    val applySettingsForAutoDownloads by behavior.applySettingsForAutoDownloads.collectAsState(false)
+    val deletePlayedDownloads by behavior.deletePlayedDownloads.collectAsState(false)
+    val deleteAfterSeconds by behavior.deleteDownloadsAfterSeconds.collectAsState(-1)
 
-                title = {
-                    Text(stringResource(R.string.route_settings_downloads_and_storage))
-                }
-            )
-        }
+    PodkastScreen(
+        title = stringResource(R.string.route_settings_downloads_and_storage),
+        onBack = onBack
     ) {
-        val downloadMetered = vm.repository.behavior.downloadMetered.collectAsState(false)
-
-        LazyColumn(
-            Modifier
-                .padding(it)
-                .fillMaxSize(),
-            contentPadding = PaddingValues(16.dp),
-
-            verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
-        ) {
-            item {
-                SettingsSwitchListItem(
-                    checked = downloadMetered.value,
+        item {
+            SettingsGroup {
+                SettingsRow(
+                    title = stringResource(R.string.route_settings_downloads_and_storage_allow_mobile_downloads),
+                    summary = stringResource(R.string.route_settings_downloads_and_storage_allow_mobile_downloads_description),
+                    icon = Icons.Rounded.SignalCellularAlt.painter(),
+                    checked = downloadMetered,
                     onCheckedChange = {
                         scope.launch {
-                            vm.repository.behavior.setDownloadMetered(it)
+                            behavior.setDownloadMetered(it)
                             vm.requeueDownloads(context, db)
                         }
                     },
-
-                    icon = {
-                        Icon(
-                            Icons.Rounded.SignalCellularAlt,
-                            stringResource(R.string.route_settings_downloads_and_storage_allow_mobile_downloads)
-                        )
-                    },
-                    label = stringResource(R.string.route_settings_downloads_and_storage_allow_mobile_downloads),
-                    description = stringResource(R.string.route_settings_downloads_and_storage_allow_mobile_downloads_description),
-
                     index = 0,
                     count = 3
                 )
-            }
 
-            item {
-                val downloadInRoaming =
-                    vm.repository.behavior.downloadInRoaming.collectAsState(false)
-
-                SettingsSwitchListItem(
-                    enabled = downloadMetered.value,
-
-                    checked = downloadInRoaming.value,
+                SettingsRow(
+                    title = stringResource(R.string.route_settings_downloads_and_storage_allow_while_roaming),
+                    summary = stringResource(R.string.route_settings_downloads_and_storage_allow_while_roaming_description),
+                    icon = Icons.Rounded.Public.painter(),
+                    enabled = downloadMetered,
+                    checked = downloadInRoaming,
                     onCheckedChange = {
                         if(it) {
-                            vm.roamingWarningDialogState.value =
-                                RoamingWarningDialogState.ShowDownload
+                            vm.roamingWarningDialogState.value = RoamingWarningDialogState.ShowDownload
                         } else {
                             scope.launch {
-                                vm.repository.behavior.setDownloadInRoaming(false)
+                                behavior.setDownloadInRoaming(false)
                                 vm.requeueDownloads(context, db)
                             }
                         }
                     },
-
-                    icon = {
-                        Icon(
-                            Icons.Rounded.Public,
-                            stringResource(R.string.route_settings_downloads_and_storage_allow_while_roaming)
-                        )
-                    },
-                    label = stringResource(R.string.route_settings_downloads_and_storage_allow_while_roaming),
-                    description = stringResource(R.string.route_settings_downloads_and_storage_allow_while_roaming_description),
                     index = 1,
                     count = 3
                 )
-            }
 
-            item {
-                val applySettingsForAutoDownloads =
-                    vm.repository.behavior.applySettingsForAutoDownloads.collectAsState(false)
-
-                SettingsSwitchListItem(
-                    enabled = downloadMetered.value,
-
-                    checked = applySettingsForAutoDownloads.value,
-                    onCheckedChange = {
-                        scope.launch {
-                            vm.repository.behavior.setApplySettingsForAutoDownloads(it)
-                        }
-                    },
-
-                    icon = {
-                        Icon(
-                            Icons.Rounded.FileDownload,
-                            stringResource(R.string.route_settings_downloads_and_storage_include_automatic_downloads)
-                        )
-                    },
-                    label = stringResource(R.string.route_settings_downloads_and_storage_include_automatic_downloads),
-                    description = stringResource(R.string.route_settings_downloads_and_storage_include_automatic_downloads_description),
-
+                SettingsRow(
+                    title = stringResource(R.string.route_settings_downloads_and_storage_include_automatic_downloads),
+                    summary = stringResource(R.string.route_settings_downloads_and_storage_include_automatic_downloads_description),
+                    icon = Icons.Rounded.FileDownload.painter(),
+                    enabled = downloadMetered,
+                    checked = applySettingsForAutoDownloads,
+                    onCheckedChange = { scope.launch { behavior.setApplySettingsForAutoDownloads(it) } },
                     index = 2,
                     count = 3
                 )
             }
+        }
 
-            item {
-                Spacer(Modifier.height(16.dp))
-            }
-
-            item {
-                val deletePlayedDownloads =
-                    vm.repository.behavior.deletePlayedDownloads.collectAsState(false)
-
-                SettingsSwitchListItem(
-                    checked = deletePlayedDownloads.value,
-                    onCheckedChange = {
-                        scope.launch {
-                            vm.repository.behavior.setDeletePlayedDownloads(it)
-                        }
-                    },
-
-                    icon = {
-                        Icon(
-                            Icons.Rounded.CleaningServices,
-                            stringResource(R.string.route_settings_downloads_and_storage_delete_played_downloads)
-                        )
-                    },
-                    label = stringResource(R.string.route_settings_downloads_and_storage_delete_played_downloads),
-                    description = stringResource(R.string.route_settings_downloads_and_storage_delete_played_downloads_description),
-
-                    index = 0,
-                    count = 2
+        item {
+            SettingsGroup {
+                SettingsRow(
+                    title = stringResource(R.string.route_settings_downloads_and_storage_delete_played_downloads),
+                    summary = stringResource(R.string.route_settings_downloads_and_storage_delete_played_downloads_description),
+                    icon = Icons.Rounded.CleaningServices.painter(),
+                    checked = deletePlayedDownloads,
+                    onCheckedChange = { scope.launch { behavior.setDeletePlayedDownloads(it) } }
                 )
             }
+        }
 
-            item {
-                SettingsSliderListItem(
-                    icon = {
-                        Icon(
-                            Icons.Rounded.AutoDelete,
-                            stringResource(R.string.route_settings_downloads_and_storage_delete_downloads_after)
-                        )
-                    },
-                    label = stringResource(R.string.route_settings_downloads_and_storage_delete_downloads_after),
-
-                    value = vm.deleteDownloadsAfterSliderState.floatValue,
-                    onValueChange = { vm.updateDeleteDownloadsAfterSlider(it) },
-                    valueRange = 0f..(DeleteDownloadsAfterValues.entries.size - 1).toFloat(),
-                    steps = DeleteDownloadsAfterValues.entries.size - 2,
-
-                    onValueChangeFinished = {
-                        scope.launch {
-                            vm.repository.behavior.setDeleteDownloadsAfterSeconds(
-                                vm.deleteDownloadsAfterTranslatedSliderState.value.seconds
-                            )
-                        }
-                    },
-
-                    supportingContent = {
-                        Row(
-                            Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.Absolute.SpaceBetween
-                        ) {
-                            vm.deleteDownloadsAfterTranslatedSliderState.value.let { state ->
-                                Text(
-                                    text = stringResource(state.label)
-                                )
-                            }
-                        }
-                    },
-
-                    index = 1,
-                    count = 2
-                )
+        item {
+            SettingsGroup(
+                modifier = Modifier.selectableGroup(),
+                title = stringResource(R.string.route_settings_downloads_and_storage_delete_downloads_after)
+            ) {
+                DeleteDownloadsAfterValues.entries.forEach { value ->
+                    RadioRow(
+                        title = stringResource(value.label),
+                        selected = value.seconds == deleteAfterSeconds,
+                        onSelect = { scope.launch { behavior.setDeleteDownloadsAfterSeconds(value.seconds) } },
+                        index = value.ordinal,
+                        count = DeleteDownloadsAfterValues.entries.size
+                    )
+                }
             }
         }
     }

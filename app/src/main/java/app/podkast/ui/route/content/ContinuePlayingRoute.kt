@@ -24,11 +24,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
+import app.kit.ui.StatusMessage
 import app.podkast.R
 import app.podkast.api.db.model.PodcastEpisodeModel
 import app.podkast.ui.component.PodkastSnackbarHost
@@ -36,7 +36,7 @@ import app.podkast.ui.component.common.BackButton
 import app.podkast.ui.component.common.swipeable.SwipeableItem
 import app.podkast.ui.component.common.swipeable.SwipeableItemActionResult
 import app.podkast.ui.component.common.swipeable.SwipeableItemActions
-import app.podkast.ui.component.layout.InfoLayout
+import app.podkast.ui.component.layout.painter
 import app.podkast.ui.component.media.FloatingMediaPlayerSpacer
 import app.podkast.ui.component.model.episode.PodcastEpisodeListItem
 import app.podkast.ui.helper.LocalDatabase
@@ -81,16 +81,14 @@ fun ContinuePlayingRoute(
         PagerScaffold(
             continuePlaying,
             isEmpty = {
-                InfoLayout(
-                    modifier = Modifier.padding(inset),
-                    icon = Icons.Rounded.DoneAll,
-                    title = { stringResource(R.string.route_continue_playing_empty_title) },
-                ) {
-                    Text(
-                        text = stringResource(R.string.route_continue_playing_empty_text),
-                        textAlign = TextAlign.Center
-                    )
-                }
+                StatusMessage(
+                    modifier = Modifier.padding(inset).fillMaxSize(),
+                    title = stringResource(R.string.route_continue_playing_empty_title),
+                    body = stringResource(R.string.route_continue_playing_empty_text),
+                    icon = Icons.Rounded.DoneAll.painter(),
+                    iconShape = statusShape,
+                    animateIcon = true
+                )
             }
         ) {
             LazyColumn(

@@ -16,17 +16,14 @@ import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.FormatColorReset
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Link
+import androidx.compose.material.icons.rounded.NewReleases
 import androidx.compose.material.icons.rounded.RssFeed
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LargeExtendedFloatingActionButton
@@ -48,13 +45,17 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.fromHtml
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.kit.ui.ConfirmDialog
+import app.kit.ui.LoadingPane
+import app.kit.ui.StatusMessage
+import app.kit.ui.openLink
 import app.podkast.R
 import app.podkast.api.db.model.PodcastModel
 import app.podkast.api.model.PodcastPreviewModel
@@ -62,12 +63,10 @@ import app.podkast.ui.component.DetailsList
 import app.podkast.ui.component.DetailsListItemModel
 import app.podkast.ui.component.common.BackButton
 import app.podkast.ui.component.common.ExpandableText
-import app.podkast.ui.component.layout.ErrorLayout
-import app.podkast.ui.component.layout.LoadingLayout
-import app.podkast.ui.component.layout.StateIconLayout
+import app.podkast.ui.component.layout.DoneMessage
+import app.podkast.ui.component.layout.painter
 import app.podkast.ui.dialog.ShimmerAsyncImage
 import app.podkast.ui.helper.LocalDatabase
-import app.podkast.ui.theme.Typography
 import app.podkast.ui.vm.PodcastPreviewState
 import app.podkast.ui.vm.PodcastPreviewViewModel
 import coil3.compose.AsyncImagePainter
@@ -225,7 +224,7 @@ fun PodcastPreviewView(
                                                             ),
                                                             minAutoSize = 24.sp,
                                                             maxLines = 3,
-                                                            style = Typography.displayMediumEmphasized.copy(
+                                                            style = MaterialTheme.typography.displayMediumEmphasized.copy(
                                                                 lineHeight = TextUnit.Unspecified
                                                             )
                                                         )
@@ -234,7 +233,7 @@ fun PodcastPreviewView(
 
                                                         Text(
                                                             text = podcast.author,
-                                                            style = Typography.labelLarge
+                                                            style = MaterialTheme.typography.labelLarge
                                                         )
                                                     }
                                                 }
@@ -247,7 +246,7 @@ fun PodcastPreviewView(
                                     item(
                                         key = "INFO"
                                     ) {
-                                        val uriHandler = LocalUriHandler.current
+                                        val context = LocalContext.current
 
                                         Surface(
                                             modifier = Modifier
@@ -285,7 +284,7 @@ fun PodcastPreviewView(
                                                             label = R.string.common_source,
                                                             value = podcast.link,
                                                             onClick = {
-                                                                uriHandler.openUri(podcast.link)
+                                                                openLink(context, podcast.link)
                                                             }
                                                         ),
                                                         DetailsListItemModel(
@@ -309,25 +308,25 @@ fun PodcastPreviewView(
                     }
 
                     is PodcastPreviewState.Loading -> {
-                        LoadingLayout(
-                            size = 96.dp
-                        )
+                        LoadingPane(stringResource(R.string.common_loading), Modifier.fillMaxSize())
                     }
 
                     is PodcastPreviewState.Done -> {
-                        StateIconLayout(
-                            icon = Icons.Rounded.Check,
-                            contentDescription = stringResource(R.string.common_done)
-                        ) {
+                        DoneMessage {
                             onBack()
                             onOpenPodcast(state.podcast)
                         }
                     }
 
                     is PodcastPreviewState.Error -> {
-                        ErrorLayout {
-                            Text(state.reason)
-                        }
+                        StatusMessage(
+                            modifier = Modifier.fillMaxSize(),
+                            title = stringResource(R.string.layout_error_title),
+                            body = state.reason,
+                            icon = Icons.Rounded.NewReleases.painter(),
+                            iconShape = statusShape,
+                            animateIcon = true
+                        )
                     }
                 }
 
@@ -335,43 +334,17 @@ fun PodcastPreviewView(
         }
     }
 
-    if(vm.showIgnoreSeedColorDialog) AlertDialog(
-        onDismissRequest = {
+    if(vm.showIgnoreSeedColorDialog) ConfirmDialog(
+        title = stringResource(R.string.dialog_artwork_not_analyzed_yet_title),
+        text = stringResource(R.string.dialog_artwork_not_analyzed_yet_text),
+        confirmLabel = stringResource(R.string.common_action_continue),
+        cancelLabel = stringResource(R.string.common_action_wait),
+        icon = Icons.Rounded.FormatColorReset.painter(),
+        destructive = false,
+        onConfirm = {
             vm.showIgnoreSeedColorDialog = false
+            vm.add(true)
         },
-
-        icon = {
-            Icon(
-                Icons.Rounded.FormatColorReset,
-                stringResource(R.string.dialog_artwork_not_analyzed_yet_title)
-            )
-        },
-        title = {
-            Text(stringResource(R.string.dialog_artwork_not_analyzed_yet_title))
-        },
-        text = {
-            Text(stringResource(R.string.dialog_artwork_not_analyzed_yet_text))
-        },
-
-        dismissButton = {
-            FilledTonalButton(
-                onClick = {
-                    vm.showIgnoreSeedColorDialog = false
-                    vm.add(true)
-                }
-            ) {
-                Text(stringResource(R.string.common_action_continue))
-            }
-        },
-
-        confirmButton = {
-            Button(
-                onClick = {
-                    vm.showIgnoreSeedColorDialog = false
-                }
-            ) {
-                Text(stringResource(R.string.common_action_wait))
-            }
-        }
+        onDismiss = { vm.showIgnoreSeedColorDialog = false }
     )
 }

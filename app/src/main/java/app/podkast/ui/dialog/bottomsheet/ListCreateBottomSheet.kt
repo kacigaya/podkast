@@ -9,10 +9,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Label
 import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.NewReleases
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
@@ -25,10 +27,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import app.kit.ui.StatusMessage
 import app.podkast.R
-import app.podkast.ui.component.layout.ErrorLayout
+import app.podkast.ui.component.layout.painter
 import app.podkast.ui.helper.LocalDatabase
-import app.podkast.ui.theme.Typography
 import app.podkast.ui.vm.list.ListCreateBottomSheetState
 import app.podkast.ui.vm.list.ListCreateBottomSheetViewModel
 
@@ -67,7 +69,7 @@ fun ListCreateBottomSheet(
                         Text(
                             modifier = Modifier.fillMaxWidth(),
                             text = stringResource(R.string.dialog_create_new_list_title),
-                            style = Typography.headlineMediumEmphasized,
+                            style = MaterialTheme.typography.headlineMediumEmphasized,
                             textAlign = TextAlign.Center
                         )
 
@@ -124,9 +126,13 @@ fun ListCreateBottomSheet(
                     }
 
                     is ListCreateBottomSheetState.Error -> {
-                        ErrorLayout {
-                            Text(state.reason)
-                        }
+                        StatusMessage(
+                            title = stringResource(R.string.layout_error_title),
+                            body = state.reason,
+                            icon = Icons.Rounded.NewReleases.painter(),
+                            iconShape = statusShape,
+                            animateIcon = true
+                        )
                     }
                 }
             }

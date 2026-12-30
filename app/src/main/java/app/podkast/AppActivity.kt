@@ -14,6 +14,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
+import app.kit.theme.setAppNightMode
 import app.podkast.background.PlaybackService
 import app.podkast.manager.DatabaseManager
 import app.podkast.ui.extractDeepLink
@@ -22,6 +23,9 @@ import app.podkast.ui.helper.LocalSettingsRepository
 import app.podkast.ui.vm.MediaPlayerViewModel
 import com.google.common.util.concurrent.Futures.immediateFuture
 import com.google.common.util.concurrent.MoreExecutors
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 
 class AppActivity : ComponentActivity() {
 
@@ -41,6 +45,8 @@ class AppActivity : ComponentActivity() {
 
         val deepLink = intent.extractDeepLink()
 
+        val themeMode = runBlocking { settingsRepository.appearance.themeMode.first() }
+        setAppNightMode(this, themeMode)
         enableEdgeToEdge()
         setContent {
             // create default lists if they don't exist
@@ -64,7 +70,8 @@ class AppActivity : ComponentActivity() {
                 LocalSettingsRepository provides settingsRepository
             ) {
                 PodkastApp(
-                    deepLink
+                    deepLink = deepLink,
+                    savedThemeMode = themeMode
                 )
             }
         }

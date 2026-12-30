@@ -36,6 +36,7 @@ fun ListItemListItem(
 
         else -> PodcastEpisodeListItem(
             bundle = listItem.toPodcastEpisodeBundle(),
+            showActions = false,
 
             colors = colors,
 

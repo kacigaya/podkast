@@ -3,6 +3,7 @@ package app.podkast
 import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
+import androidx.compose.material.icons.rounded.Sync
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
@@ -12,12 +13,14 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import app.kit.theme.ThemeMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
 val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
 
 object SettingsKeys {
+    val APPEARANCE_THEME_MODE = stringPreferencesKey("appearance_theme_mode")
     val APPEARANCE_ENABLE_ARTWORK_COLORS = booleanPreferencesKey("appearance_enable_artwork_colors")
     val APPEARANCE_ENABLE_DYNAMIC_COLORS = booleanPreferencesKey("appearance_enable_dynamic_colors")
     val APPEARANCE_USE_ALTERNATIVE_BRANDING =
@@ -73,6 +76,16 @@ class SettingsRepository(val context: Context) {
     val debug = Debug()
 
     inner class Appearance {
+        val themeMode: Flow<ThemeMode> = dataStore.data
+            .map { preferences ->
+                ThemeMode.entries.find { it.name == preferences[SettingsKeys.APPEARANCE_THEME_MODE] }
+                    ?: ThemeMode.System
+            }
+
+        suspend fun setThemeMode(themeMode: ThemeMode) = dataStore.edit { preferences ->
+            preferences[SettingsKeys.APPEARANCE_THEME_MODE] = themeMode.name
+        }
+
         val enableArtworkColors: Flow<Boolean> = dataStore.data
             .map { preferences ->
                 preferences[SettingsKeys.APPEARANCE_ENABLE_ARTWORK_COLORS] ?: true

@@ -18,9 +18,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ListItemColors
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -33,8 +39,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.podkast.R
 import app.podkast.api.db.model.PodcastEpisodeBundle
+import app.podkast.ui.dialog.bottomsheet.EpisodeActionSheet
+import app.podkast.ui.dialog.bottomsheet.SaveToListBottomSheet
 import app.podkast.ui.formatPubDate
-import app.podkast.ui.theme.Typography
 import coil3.compose.AsyncImage
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -51,14 +58,37 @@ fun PodcastEpisodeListItem(
     index: Int = 0,
     count: Int = 0,
     colors: ListItemColors = ListItemDefaults.segmentedColors(),
+
+    showActions: Boolean = true,
+    onLongClick: (() -> Unit)? = null,
     onClick: () -> Unit
 ) {
+    val scope = rememberCoroutineScope()
+    var showActionSheet by remember { mutableStateOf(false) }
+    var showSaveToList by remember { mutableStateOf(false) }
+
+    if(showActionSheet) EpisodeActionSheet(
+        bundle = bundle,
+        scope = scope,
+        onSaveToList = { showSaveToList = true },
+        onDismiss = { showActionSheet = false }
+    )
+
+    if(showSaveToList) SaveToListBottomSheet(
+        contentId = bundle.episode.id,
+        isPodcast = false
+    ) {
+        showSaveToList = false
+    }
+
     SegmentedListItem(
         modifier = if(count == 1)
             modifier.clip(RoundedCornerShape(16.dp))
         else
             modifier,
         onClick = onClick,
+        onLongClick = onLongClick ?: { showActionSheet = true }.takeIf { showActions },
+        onLongClickLabel = stringResource(R.string.common_more_options),
         shapes = ListItemDefaults.segmentedShapes(
             index = index,
             count = count
@@ -76,7 +106,7 @@ fun PodcastEpisodeListItem(
                     Text(
                         modifier = Modifier.padding(end = 8.dp),
                         text = stringResource(R.string.common_new_uppercase),
-                        style = Typography.labelSmallEmphasized
+                        style = MaterialTheme.typography.labelSmallEmphasized
                     )
                 }
 
@@ -99,7 +129,7 @@ fun PodcastEpisodeListItem(
                         text = titleText,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
-                        style = Typography.titleMediumEmphasized
+                        style = MaterialTheme.typography.titleMediumEmphasized
                     )
 
                     Text(
