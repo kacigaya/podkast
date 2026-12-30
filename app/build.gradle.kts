@@ -9,7 +9,7 @@ plugins {
 }
 
 android {
-    namespace = "app.podiumpodcasts.podium"
+    namespace = "app.podkast"
     compileSdk {
         version = release(36)
     }
@@ -22,7 +22,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "app.podiumpodcasts.podium"
+        applicationId = "io.github.kacigaya.podkast"
         minSdk = 26
         targetSdk = 36
         versionCode = 1000009
