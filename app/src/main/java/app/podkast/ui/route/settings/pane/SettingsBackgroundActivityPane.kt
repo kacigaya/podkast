@@ -1,35 +1,26 @@
 package app.podkast.ui.route.settings.pane
 
 import android.annotation.SuppressLint
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.DataUsage
 import androidx.compose.material.icons.rounded.Public
-import androidx.compose.material.icons.rounded.SignalCellularAlt
-import androidx.compose.material3.Badge
-import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
+import androidx.compose.material.icons.rounded.Update
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Modifier
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import app.kit.ui.SettingsGroup
+import app.kit.ui.SettingsRow
+import app.kit.ui.SliderRow
 import app.podkast.R
-import app.podkast.ui.component.settings.SettingsSliderListItem
-import app.podkast.ui.component.settings.SettingsSwitchListItem
+import app.podkast.ui.component.layout.PodkastScreen
+import app.podkast.ui.component.layout.painter
 import app.podkast.ui.formatFileSize
 import app.podkast.ui.helper.LocalDatabase
 import app.podkast.ui.helper.LocalSettingsRepository
@@ -38,6 +29,7 @@ import app.podkast.ui.route.settings.SettingsPaneKey
 import app.podkast.ui.vm.RoamingWarningDialogState
 import app.podkast.ui.vm.SettingsViewModel
 import app.podkast.ui.vm.UPDATE_PODCASTS_INTERVAL_VALUES
+import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 
@@ -45,48 +37,40 @@ import kotlinx.serialization.Serializable
 @Serializable
 class SettingsBackgroundActivityKey : SettingsPaneKey()
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsBackgroundActivityPane(
-    navigationIcon: @Composable () -> Unit
+    onBack: () -> Unit
 ) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
-
     val db = LocalDatabase.current
     val settingsRepository = LocalSettingsRepository.current
-
     val vm = viewModel { SettingsViewModel(db, settingsRepository) }
 
-    Scaffold(
-        topBar = {
-            CenterAlignedTopAppBar(
-                navigationIcon = navigationIcon,
+    val updateInRoaming by vm.repository.behavior.updatePodcastsInRoaming.collectAsState(false)
+    val savedInterval by vm.repository.behavior.updatePodcastsIntervalMinutes.collectAsState(60)
+    var position by remember(savedInterval) {
+        mutableFloatStateOf(UPDATE_PODCASTS_INTERVAL_VALUES.indexOfFirst { it >= savedInterval }.toFloat())
+    }
+    val minutes = UPDATE_PODCASTS_INTERVAL_VALUES[position.roundToInt()]
 
-                title = {
-                    Text(stringResource(R.string.route_settings_background_activity))
-                }
-            )
-        }
+    PodkastScreen(
+        title = stringResource(R.string.route_settings_background_activity),
+        onBack = onBack
     ) {
-        LazyColumn(
-            Modifier
-                .padding(it)
-                .fillMaxSize(),
-            contentPadding = PaddingValues(16.dp),
+        item {
+            val dataUsage = vm.avgUpdateRunDataUsage.value
+            val count = if(dataUsage == null) 2 else 3
 
-            verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
-        ) {
-            item {
-                val updatePodcastsInRoaming =
-                    vm.repository.behavior.updatePodcastsInRoaming.collectAsState(false)
-
-                SettingsSwitchListItem(
-                    checked = updatePodcastsInRoaming.value,
+            SettingsGroup {
+                SettingsRow(
+                    title = stringResource(R.string.route_settings_background_activity_allow_update_while_roaming),
+                    summary = stringResource(R.string.route_settings_background_activity_allow_update_while_roaming_description),
+                    icon = Icons.Rounded.Public.painter(),
+                    checked = updateInRoaming,
                     onCheckedChange = {
                         if(it) {
-                            vm.roamingWarningDialogState.value =
-                                RoamingWarningDialogState.ShowUpdate
+                            vm.roamingWarningDialogState.value = RoamingWarningDialogState.ShowUpdate
                         } else {
                             scope.launch {
                                 vm.repository.behavior.setUpdatePodcastsInRoaming(false)
@@ -94,96 +78,67 @@ fun SettingsBackgroundActivityPane(
                             }
                         }
                     },
-
-                    icon = {
-                        Icon(
-                            Icons.Rounded.Public,
-                            stringResource(R.string.route_settings_background_activity_allow_update_while_roaming)
-                        )
-                    },
-                    label = stringResource(R.string.route_settings_background_activity_allow_update_while_roaming),
-                    description = stringResource(R.string.route_settings_background_activity_allow_update_while_roaming_description),
-
                     index = 0,
-                    count = 2
+                    count = count
                 )
-            }
 
-            item {
-                SettingsSliderListItem(
-                    icon = {
-                        Icon(
-                            Icons.Rounded.SignalCellularAlt,
-                            stringResource(R.string.route_settings_background_activity_update_frequency)
-                        )
-                    },
-                    label = stringResource(R.string.route_settings_background_activity_update_frequency),
-
-                    value = vm.updatePodcastsIntervalMinutesSliderState.floatValue,
-                    onValueChange = { vm.updateUpdatePodcastsIntervalMinutesSlider(it) },
-                    valueRange = 0f..(UPDATE_PODCASTS_INTERVAL_VALUES.size - 1).toFloat(),
-                    steps = UPDATE_PODCASTS_INTERVAL_VALUES.size - 1,
-
+                SliderRow(
+                    title = stringResource(R.string.route_settings_background_activity_update_frequency),
+                    value = position,
+                    onValueChange = { position = it },
+                    valueText = formatInterval(minutes),
+                    valueRange = 0f..UPDATE_PODCASTS_INTERVAL_VALUES.lastIndex.toFloat(),
+                    steps = UPDATE_PODCASTS_INTERVAL_VALUES.size - 2,
+                    icon = Icons.Rounded.Update.painter(),
                     onValueChangeFinished = {
                         scope.launch {
                             vm.repository.behavior.setUpdatePodcastsIntervalMinutes(
-                                vm.updatePodcastsIntervalMinutesTranslatedSliderState.intValue
+                                UPDATE_PODCASTS_INTERVAL_VALUES[position.roundToInt()]
                             )
                             vm.requeueUpdates(context)
                         }
                     },
-
-                    supportingContent = {
-                        Row(
-                            Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.Absolute.SpaceBetween
-                        ) {
-                            vm.updatePodcastsIntervalMinutesTranslatedSliderState.intValue.let { state ->
-                                val hours = state / 60
-                                val minutes = state % 60
-
-                                Text(
-                                    text = if(hours > 0)
-                                        if(minutes > 0)
-                                            stringResource(
-                                                R.string.route_settings_background_activity_update_frequency_every_hours_mins,
-                                                hours,
-                                                minutes
-                                            )
-                                        else
-                                            stringResource(
-                                                R.string.route_settings_background_activity_update_frequency_every_hours,
-                                                hours
-                                            )
-                                    else
-                                        stringResource(
-                                            R.string.route_settings_background_activity_update_frequency_every_min,
-                                            minutes
-                                        )
-                                )
-
-                                vm.avgUpdateRunDataUsage.value?.let { avg ->
-                                    val updatesPerMonth = (1440 * 30) / state
-
-                                    Badge {
-                                        Text(
-                                            text = stringResource(
-                                                R.string.route_settings_background_activity_update_frequency_usage,
-                                                formatFileSize(updatesPerMonth.toLong() * avg)
-                                            )
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    },
-
                     index = 1,
-                    count = 2
+                    count = count
+                )
+
+                if(dataUsage != null) SettingsRow(
+                    title = stringResource(R.string.route_settings_background_activity_data_usage),
+                    summary = stringResource(
+                        R.string.route_settings_background_activity_update_frequency_usage,
+                        formatFileSize((1440 * 30L / minutes) * dataUsage)
+                    ),
+                    icon = Icons.Rounded.DataUsage.painter(),
+                    index = 2,
+                    count = count
                 )
             }
         }
     }
 
     RoamingWarningDialog(vm)
+}
+
+@Composable
+private fun formatInterval(interval: Int): String {
+    val hours = interval / 60
+    val minutes = interval % 60
+
+    return when {
+        hours == 0 -> stringResource(
+            R.string.route_settings_background_activity_update_frequency_every_min,
+            minutes
+        )
+
+        minutes == 0 -> stringResource(
+            R.string.route_settings_background_activity_update_frequency_every_hours,
+            hours
+        )
+
+        else -> stringResource(
+            R.string.route_settings_background_activity_update_frequency_every_hours_mins,
+            hours,
+            minutes
+        )
+    }
 }

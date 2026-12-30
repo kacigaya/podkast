@@ -39,7 +39,6 @@ import androidx.compose.material.icons.rounded.Replay30
 import androidx.compose.material.icons.rounded.Replay5
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ButtonGroup
 import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -81,12 +80,11 @@ import app.podkast.ui.custom.icons.Forward
 import app.podkast.ui.dialog.ShimmerAsyncImage
 import app.podkast.ui.formatPlayerTime
 import app.podkast.ui.helper.LocalSettingsRepository
-import app.podkast.ui.theme.Typography
 import app.podkast.ui.vm.MediaPlayerViewModel
 import app.podkast.ui.vm.SourceTypeState
+import java.util.Locale
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -192,7 +190,7 @@ fun MediaPlayerBottomSheet(
 
                                         Text(
                                             text = stringResource(R.string.common_downloaded),
-                                            style = Typography.labelMedium
+                                            style = MaterialTheme.typography.labelMedium
                                         )
                                     }
                                 }
@@ -218,7 +216,7 @@ fun MediaPlayerBottomSheet(
 
                                         Text(
                                             text = stringResource(R.string.common_streaming),
-                                            style = Typography.labelMedium
+                                            style = MaterialTheme.typography.labelMedium
                                         )
                                     }
                                 }
@@ -273,7 +271,7 @@ fun MediaPlayerBottomSheet(
                                         ),
                                         maxLines = 2,
                                         overflow = TextOverflow.Ellipsis,
-                                        style = Typography.displaySmallEmphasized.copy(
+                                        style = MaterialTheme.typography.displaySmallEmphasized.copy(
                                             lineHeight = TextUnit.Unspecified
                                         )
                                     )
@@ -282,7 +280,7 @@ fun MediaPlayerBottomSheet(
                                         text = mediaMetadata?.subtitle.toString(),
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
-                                        style = Typography.bodyMedium
+                                        style = MaterialTheme.typography.bodyMedium
                                     )
                                 }
                             }
@@ -321,20 +319,21 @@ fun MediaPlayerBottomSheet(
                                     time = (sliderState * vm.currentDuration).toLong(),
                                     duration = vm.currentDuration
                                 ),
-                                style = Typography.labelMediumEmphasized
+                                style = MaterialTheme.typography.labelMediumEmphasized
                             )
 
                             Text(
                                 text = formatPlayerTime(
                                     time = vm.currentDuration
                                 ),
-                                style = Typography.labelMediumEmphasized
+                                style = MaterialTheme.typography.labelMediumEmphasized
                             )
                         }
 
                         Spacer(Modifier.height(32.dp))
 
-                        ButtonGroup(
+                        Row(
+                            Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.Center
                         ) {
                             Row(

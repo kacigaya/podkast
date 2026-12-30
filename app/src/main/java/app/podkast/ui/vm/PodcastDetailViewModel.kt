@@ -97,8 +97,14 @@ class PodcastDetailViewModel(
 
     fun updatePodcast(context: Context, podcast: PodcastModel) {
         viewModelScope.launch {
-            SingularPodcastUpdateWork(context, db)
-                .doWork(podcast)
+            isRefreshing = true
+
+            try {
+                SingularPodcastUpdateWork(context, db)
+                    .doWork(podcast)
+            } finally {
+                isRefreshing = false
+            }
         }
     }
 

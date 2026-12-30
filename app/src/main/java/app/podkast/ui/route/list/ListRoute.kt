@@ -29,12 +29,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
+import app.kit.ui.ConfirmDialog
+import app.kit.ui.StatusMessage
 import app.podkast.R
 import app.podkast.api.db.model.PodcastEpisodeModel
 import app.podkast.ui.component.PodkastSnackbarHost
@@ -43,10 +44,10 @@ import app.podkast.ui.component.common.BubbleButton
 import app.podkast.ui.component.common.swipeable.SwipeableItem
 import app.podkast.ui.component.common.swipeable.SwipeableItemActionResult
 import app.podkast.ui.component.common.swipeable.SwipeableItemActions
-import app.podkast.ui.component.layout.InfoLayout
+import app.podkast.ui.component.layout.painter
+import app.podkast.ui.component.layout.statusShape
 import app.podkast.ui.component.media.FloatingMediaPlayerSpacer
 import app.podkast.ui.component.model.list.ListItemListItem
-import app.podkast.ui.dialog.DeleteConfirmationDialog
 import app.podkast.ui.dialog.bottomsheet.ListEditBottomSheet
 import app.podkast.ui.helper.LocalDatabase
 import app.podkast.ui.helper.PagerScaffold
@@ -126,16 +127,14 @@ fun ListRoute(
         PagerScaffold(
             items,
             isEmpty = {
-                InfoLayout(
-                    modifier = Modifier.padding(inset),
-                    icon = Icons.AutoMirrored.Rounded.PlaylistAdd,
-                    title = { stringResource(R.string.route_list_empty_title) },
-                ) {
-                    Text(
-                        text = stringResource(R.string.route_list_empty_text),
-                        textAlign = TextAlign.Center
-                    )
-                }
+                StatusMessage(
+                    modifier = Modifier.padding(inset).fillMaxSize(),
+                    title = stringResource(R.string.route_list_empty_title),
+                    body = stringResource(R.string.route_list_empty_text),
+                    icon = Icons.AutoMirrored.Rounded.PlaylistAdd.painter(),
+                    iconShape = statusShape,
+                    animateIcon = true
+                )
             }
         ) {
             LazyColumn(
@@ -221,15 +220,17 @@ fun ListRoute(
         state = vm.listEditBottomSheetState
     )
 
-    if(vm.showDeleteDialog.value) DeleteConfirmationDialog(
-        onDismiss = {
-            vm.showDeleteDialog.value = false
-        },
-        itemName = list.value?.name ?: "",
-        additionalText = stringResource(R.string.dialog_delete_confirmation_all_data_will_be_lost),
+    if(vm.showDeleteDialog.value) ConfirmDialog(
+        title = stringResource(R.string.common_are_you_sure),
+        text = "${stringResource(R.string.dialog_delete_confirmation_text, list.value?.name ?: "")} ${stringResource(R.string.dialog_delete_confirmation_all_data_will_be_lost)}",
+        confirmLabel = stringResource(R.string.common_action_delete),
+        cancelLabel = stringResource(R.string.common_action_abort),
+        icon = Icons.Rounded.Delete.painter(),
         onConfirm = {
+            vm.showDeleteDialog.value = false
             vm.deleteList()
             onBack()
-        }
+        },
+        onDismiss = { vm.showDeleteDialog.value = false }
     )
 }

@@ -1,35 +1,32 @@
 package app.podkast.ui.route.settings.pane
 
 import android.annotation.SuppressLint
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.AppRegistration
 import androidx.compose.material.icons.rounded.Colorize
-import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
+import app.kit.theme.ThemeMode
+import app.kit.theme.setAppNightMode
+import app.kit.ui.DynamicColorRow
+import app.kit.ui.LanguageRow
+import app.kit.ui.SettingsGroup
+import app.kit.ui.SettingsRow
+import app.kit.ui.ThemePicker
+import app.kit.ui.appLanguageAvailable
+import app.kit.ui.dynamicColorAvailable
 import app.podkast.R
-import app.podkast.ui.component.settings.SettingsSwitchListItem
-import app.podkast.ui.helper.LocalDatabase
+import app.podkast.ui.component.layout.PodkastScreen
+import app.podkast.ui.component.layout.painter
 import app.podkast.ui.helper.LocalSettingsRepository
 import app.podkast.ui.route.settings.SettingsPaneKey
-import app.podkast.ui.vm.SettingsViewModel
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 
@@ -37,87 +34,89 @@ import kotlinx.serialization.Serializable
 @Serializable
 class SettingsAppearanceKey : SettingsPaneKey()
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsAppearancePane(
-    navigationIcon: @Composable () -> Unit
+    onBack: () -> Unit
 ) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    val appearance = LocalSettingsRepository.current.appearance
 
-    val db = LocalDatabase.current
-    val settingsRepository = LocalSettingsRepository.current
+    val themeMode by appearance.themeMode.collectAsState(ThemeMode.System)
+    val dynamicColors by appearance.enableDynamicColors.collectAsState(true)
+    val artworkColors by appearance.enableArtworkColors.collectAsState(true)
+    val alternativeBranding by appearance.useAlternativeBranding.collectAsState(false)
 
-    val vm = viewModel { SettingsViewModel(db, settingsRepository) }
-
-    Scaffold(
-        topBar = {
-            CenterAlignedTopAppBar(
-                navigationIcon = navigationIcon,
-
-                title = {
-                    Text(stringResource(R.string.route_settings_appearance))
-                }
-            )
-        }
+    PodkastScreen(
+        title = stringResource(R.string.route_settings_appearance),
+        onBack = onBack
     ) {
-        LazyColumn(
-            Modifier
-                .padding(it)
-                .fillMaxSize(),
-            contentPadding = PaddingValues(16.dp),
+        item {
+            val count = 2 + (if(dynamicColorAvailable) 1 else 0) + (if(appLanguageAvailable) 1 else 0)
 
-            verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
-        ) {
-            item {
-                val enableArtworkColors =
-                    vm.repository.appearance.enableArtworkColors.collectAsState(true)
-
-                SettingsSwitchListItem(
-                    checked = enableArtworkColors.value,
-                    onCheckedChange = {
-                        scope.launch {
-                            vm.repository.appearance.setEnableArtworkColors(it)
-                        }
+            SettingsGroup {
+                ThemePicker(
+                    themeMode = themeMode,
+                    onThemeModeChange = {
+                        setAppNightMode(context, it)
+                        scope.launch { appearance.setThemeMode(it) }
                     },
-
-                    icon = {
-                        Icon(
-                            Icons.Rounded.Colorize,
-                            stringResource(R.string.route_settings_appearance_enable_artwork_colors)
+                    title = stringResource(R.string.route_settings_appearance_theme),
+                    label = {
+                        stringResource(
+                            when(it) {
+                                ThemeMode.System -> R.string.route_settings_appearance_theme_system
+                                ThemeMode.Light -> R.string.route_settings_appearance_theme_light
+                                ThemeMode.Dark -> R.string.route_settings_appearance_theme_dark
+                            }
                         )
                     },
-                    label = stringResource(R.string.route_settings_appearance_enable_artwork_colors),
-                    description = stringResource(R.string.route_settings_appearance_enable_artwork_colors_description),
-
                     index = 0,
-                    count = 2
+                    count = count
+                )
+
+                DynamicColorRow(
+                    checked = dynamicColors,
+                    onCheckedChange = { scope.launch { appearance.setEnableDynamicColors(it) } },
+                    title = stringResource(R.string.route_settings_appearance_dynamic_colors),
+                    summary = stringResource(R.string.route_settings_appearance_dynamic_colors_description),
+                    icon = Icons.Rounded.Palette.painter(),
+                    index = 1,
+                    count = count
+                )
+
+                SettingsRow(
+                    title = stringResource(R.string.route_settings_appearance_enable_artwork_colors),
+                    summary = stringResource(R.string.route_settings_appearance_enable_artwork_colors_description),
+                    icon = Icons.Rounded.Colorize.painter(),
+                    checked = artworkColors,
+                    onCheckedChange = { scope.launch { appearance.setEnableArtworkColors(it) } },
+                    index = if(dynamicColorAvailable) 2 else 1,
+                    count = count
+                )
+
+                LanguageRow(
+                    title = stringResource(R.string.route_settings_appearance_language),
+                    summary = { language, setForApp ->
+                        if(setForApp) language
+                        else stringResource(R.string.route_settings_appearance_language_system, language)
+                    },
+                    icon = Icons.Rounded.Translate.painter(),
+                    openIcon = Icons.AutoMirrored.Rounded.OpenInNew.painter(),
+                    index = count - 1,
+                    count = count
                 )
             }
+        }
 
-            item {
-                val useAlternativeBranding =
-                    vm.repository.appearance.useAlternativeBranding.collectAsState(true)
-
-                SettingsSwitchListItem(
-                    checked = useAlternativeBranding.value,
-                    onCheckedChange = {
-                        scope.launch {
-                            vm.repository.appearance.setUseAlternativeBranding(context, it)
-                        }
-                    },
-
-                    icon = {
-                        Icon(
-                            Icons.Rounded.AppRegistration,
-                            stringResource(R.string.route_settings_appearance_use_alternative_branding)
-                        )
-                    },
-                    label = stringResource(R.string.route_settings_appearance_use_alternative_branding),
-                    description = stringResource(R.string.route_settings_appearance_use_alternative_branding_description),
-
-                    index = 1,
-                    count = 2
+        item {
+            SettingsGroup {
+                SettingsRow(
+                    title = stringResource(R.string.route_settings_appearance_use_alternative_branding),
+                    summary = stringResource(R.string.route_settings_appearance_use_alternative_branding_description),
+                    icon = Icons.Rounded.AppRegistration.painter(),
+                    checked = alternativeBranding,
+                    onCheckedChange = { scope.launch { appearance.setUseAlternativeBranding(context, it) } }
                 )
             }
         }

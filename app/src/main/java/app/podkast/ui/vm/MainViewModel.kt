@@ -15,8 +15,6 @@ class MainViewModel(
     val defaultShowMediaPlayerBottomSheet: Boolean
 ) : ViewModel() {
 
-    val hideFloatingMediaPlayer = mutableStateOf(false)
-
     val showMediaPlayerBottomSheet = mutableStateOf(false)
 
     init {

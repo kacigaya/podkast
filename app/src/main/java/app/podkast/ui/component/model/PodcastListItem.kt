@@ -1,13 +1,11 @@
 package app.podkast.ui.component.model
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ListItemColors
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,7 +19,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.podkast.R
 import app.podkast.api.db.model.PodcastModel
-import app.podkast.ui.theme.Typography
 import coil3.compose.AsyncImage
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -72,7 +69,7 @@ fun PodcastListItem(
             text = podcast.fetchTitle(),
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
-            style = Typography.titleMediumEmphasized
+            style = MaterialTheme.typography.titleMediumEmphasized
         )
     }
 }

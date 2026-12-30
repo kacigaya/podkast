@@ -2,6 +2,7 @@ package app.podkast.ui.vm.importing
 
 import android.content.Context
 import android.net.Uri
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateSetOf
 import androidx.lifecycle.ViewModel
@@ -25,6 +26,7 @@ class OpmlImportingViewModel : ViewModel() {
 
     val state = mutableStateOf<State>(State.SelectFile)
 
+    val progress = mutableFloatStateOf(0f)
     val selectedOrigins = mutableStateSetOf<String>()
     val existingOrigins = mutableStateSetOf<String>()
 
@@ -67,14 +69,17 @@ class OpmlImportingViewModel : ViewModel() {
         context: Context,
         podcastManager: PodcastManager
     ) {
+        val origins = selectedOrigins.toList()
+        progress.floatValue = 0f
         state.value = State.Unpacking
 
         viewModelScope.launch(Dispatchers.IO) {
-            for(origin in selectedOrigins) {
+            origins.forEachIndexed { index, origin ->
                 podcastManager.addPodcast(
                     origin = origin,
                     seedColor = null
                 )
+                progress.floatValue = (index + 1f) / origins.size
             }
 
             withContext(Dispatchers.Main) {

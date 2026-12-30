@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -45,6 +44,7 @@ import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.NotificationsNone
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.RssFeed
 import androidx.compose.material.icons.rounded.SearchOff
 import androidx.compose.material.icons.rounded.Settings
@@ -66,7 +66,6 @@ import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.VerticalDivider
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
@@ -81,11 +80,10 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.fromHtml
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -94,6 +92,11 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
+import app.kit.ui.ConfirmDialog
+import app.kit.ui.RefreshBox
+import app.kit.ui.RefreshButton
+import app.kit.ui.StatusMessage
+import app.kit.ui.openLink
 import app.podkast.AppActivity
 import app.podkast.R
 import app.podkast.api.db.model.PodcastEpisodeBundle
@@ -109,7 +112,8 @@ import app.podkast.ui.component.common.ExpandableText
 import app.podkast.ui.component.common.swipeable.SwipeableItem
 import app.podkast.ui.component.common.swipeable.SwipeableItemActionResult
 import app.podkast.ui.component.common.swipeable.SwipeableItemActions
-import app.podkast.ui.component.layout.InfoLayout
+import app.podkast.ui.component.layout.painter
+import app.podkast.ui.component.layout.statusShape
 import app.podkast.ui.component.media.FloatingMediaPlayerBreakpoint
 import app.podkast.ui.component.media.FloatingMediaPlayerSpacer
 import app.podkast.ui.component.media.LocalFloatingMediaPlayerHeight
@@ -117,12 +121,10 @@ import app.podkast.ui.component.model.ContentFavoriteButton
 import app.podkast.ui.component.model.ContentSaveToListButton
 import app.podkast.ui.component.model.episode.PodcastEpisodeListItem
 import app.podkast.ui.component.model.podcast.PodcastSearchFilterOrderBar
-import app.podkast.ui.dialog.DeleteConfirmationDialog
 import app.podkast.ui.dialog.ShimmerAsyncImage
 import app.podkast.ui.dialog.bottomsheet.PodcastSettingsBottomSheet
 import app.podkast.ui.formatFileSize
 import app.podkast.ui.helper.LocalDatabase
-import app.podkast.ui.theme.Typography
 import app.podkast.ui.vm.PodcastDetailViewModel
 import coil3.compose.AsyncImagePainter
 import com.materialkolor.ktx.harmonizeWithPrimary
@@ -172,8 +174,8 @@ fun PodcastDetailView(
         derivedStateOf { vm.lazyListState.firstVisibleItemIndex > 7 && vm.selectedDestination == Destinations.EPISODES }
     }
 
-    PullToRefreshBox(
-        isRefreshing = vm.isRefreshing,
+    RefreshBox(
+        refreshing = vm.isRefreshing,
         onRefresh = { vm.updatePodcast(activity, podcast) }
     ) {
         BoxWithConstraints {
@@ -194,6 +196,13 @@ fun PodcastDetailView(
                         ),
                         title = { },
                         actions = {
+                            RefreshButton(
+                                refreshing = vm.isRefreshing,
+                                onRefresh = { vm.updatePodcast(activity, podcast) },
+                                icon = Icons.Rounded.Refresh.painter(),
+                                label = stringResource(R.string.common_action_refresh)
+                            )
+
                             BubbleButton(
                                 icon = Icons.Rounded.Settings,
                                 contentDescription = stringResource(R.string.route_podcast_settings),
@@ -319,7 +328,7 @@ fun PodcastDetailView(
                                                 ),
                                                 minAutoSize = 24.sp,
                                                 maxLines = 3,
-                                                style = Typography.displayMediumEmphasized.copy(
+                                                style = MaterialTheme.typography.displayMediumEmphasized.copy(
                                                     lineHeight = TextUnit.Unspecified
                                                 )
                                             )
@@ -328,7 +337,7 @@ fun PodcastDetailView(
 
                                             Text(
                                                 text = podcast.author,
-                                                style = Typography.labelLarge
+                                                style = MaterialTheme.typography.labelLarge
                                             )
                                         }
                                     }
@@ -361,7 +370,7 @@ fun PodcastDetailView(
                                             }
                                         },
 
-                                        colors = ToggleButtonDefaults.toggleButtonColors(
+                                        colors = ToggleButtonDefaults.colors(
                                             containerColor = MaterialTheme.colorScheme.surface
                                         )
                                     ) {
@@ -562,16 +571,18 @@ fun PodcastDetailView(
         podcast = podcast
     )
 
-    if(vm.showDeleteDialog.value) DeleteConfirmationDialog(
-        onDismiss = {
-            vm.showDeleteDialog.value = false
-        },
-        itemName = podcast.fetchTitle(),
-        additionalText = stringResource(R.string.dialog_delete_confirmation_podcast),
+    if(vm.showDeleteDialog.value) ConfirmDialog(
+        title = stringResource(R.string.common_are_you_sure),
+        text = "${stringResource(R.string.dialog_delete_confirmation_text, podcast.fetchTitle())} ${stringResource(R.string.dialog_delete_confirmation_podcast)}",
+        confirmLabel = stringResource(R.string.common_action_delete),
+        cancelLabel = stringResource(R.string.common_action_abort),
+        icon = Icons.Rounded.Delete.painter(),
         onConfirm = {
+            vm.showDeleteDialog.value = false
             vm.deletePodcast()
             onBack()
-        }
+        },
+        onDismiss = { vm.showDeleteDialog.value = false }
     )
 }
 
@@ -609,29 +620,19 @@ fun LazyListScope.podcastDetailViewEpisodesDestination(
     item {
         val isSearchFilterOrderBarStateDefault by vm.searchFilterOrderBarState.isDefault()
 
-        if(episodePager.itemCount == 0 && episodePager.loadState.isIdle) InfoLayout(
-            modifier = Modifier
-                .heightIn(min = 200.dp)
-                .animateItem(),
-            icon = when(isSearchFilterOrderBarStateDefault) {
-                true -> Icons.Rounded.Inbox
-                false -> Icons.Rounded.SearchOff
-            },
-            title = {
-                when(isSearchFilterOrderBarStateDefault) {
-                    true -> stringResource(R.string.route_podcast_empty_title)
-                    false -> stringResource(R.string.route_podcast_search_empty_title)
-                }
-            },
-        ) {
-            Text(
-                text = when(isSearchFilterOrderBarStateDefault) {
-                    true -> stringResource(R.string.route_podcast_empty_text)
-                    false -> stringResource(R.string.route_podcast_search_empty_text)
-                },
-                textAlign = TextAlign.Center
-            )
-        }
+        if(episodePager.itemCount == 0 && episodePager.loadState.isIdle) StatusMessage(
+            modifier = Modifier.animateItem(),
+            title = stringResource(
+                if(isSearchFilterOrderBarStateDefault) R.string.route_podcast_empty_title
+                else R.string.route_podcast_search_empty_title
+            ),
+            body = stringResource(
+                if(isSearchFilterOrderBarStateDefault) R.string.route_podcast_empty_text
+                else R.string.route_podcast_search_empty_text
+            ),
+            icon = (if(isSearchFilterOrderBarStateDefault) Icons.Rounded.Inbox else Icons.Rounded.SearchOff).painter(),
+            iconShape = statusShape
+        )
     }
 
     items(
@@ -708,7 +709,7 @@ fun LazyListScope.podcastDetailViewInfoDestination(
     item(
         key = "INFO"
     ) {
-        val uriHandler = LocalUriHandler.current
+        val context = LocalContext.current
 
         Surface(
             modifier = Modifier
@@ -746,7 +747,7 @@ fun LazyListScope.podcastDetailViewInfoDestination(
                             label = R.string.common_source,
                             value = podcast.link,
                             onClick = {
-                                uriHandler.openUri(podcast.link)
+                                openLink(context, podcast.link)
                             }
                         ),
                         DetailsListItemModel(

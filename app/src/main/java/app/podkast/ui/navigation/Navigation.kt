@@ -8,12 +8,19 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavEntry
+import androidx.navigation3.runtime.NavEntryDecorator
 import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import app.kit.ui.BackCardPage
+import app.kit.ui.BackCardTransform
+import app.kit.ui.rememberBackCard
 import app.podkast.api.db.model.PodcastEpisodeModel
 import app.podkast.ui.DetailPaneKey
+import app.podkast.ui.route.about.AboutRoute
 import app.podkast.ui.route.add.AddPodcastRoute
 import app.podkast.ui.route.content.ContinuePlayingRoute
 import app.podkast.ui.route.content.LocallyAvailableRoute
@@ -25,6 +32,7 @@ import app.podkast.ui.route.history.HistoryRoute
 import app.podkast.ui.route.home.HomeRoute
 import app.podkast.ui.route.importing.OpmlImportingRoute
 import app.podkast.ui.route.library.LibraryRoute
+import app.podkast.ui.route.licenses.LicenseTextRoute
 import app.podkast.ui.route.licenses.LicensesRoute
 import app.podkast.ui.route.list.ListRoute
 import app.podkast.ui.route.restore.RestoreRoute
@@ -66,6 +74,13 @@ data object AddPodcast : PodkastNavKey(showNavBar = false, showMediaPlayer = fal
 @Serializable
 data object Settings : PodkastNavKey(showNavBar = false, showMediaPlayer = false)
 @Serializable
+data object About : PodkastNavKey(showNavBar = false, showMediaPlayer = false)
+
+@Serializable
+data class LicenseText(val component: String, val license: String) :
+    PodkastNavKey(showNavBar = false, showMediaPlayer = false)
+
+@Serializable
 data object Licenses : PodkastNavKey(showNavBar = false, showMediaPlayer = false)
 @Serializable
 data object Restore : PodkastNavKey(showNavBar = false, showMediaPlayer = false)
@@ -88,7 +103,13 @@ fun Navigation(
     onClickPodcast: (origin: String) -> Unit,
     onClickEpisode: (episode: PodcastEpisodeModel) -> Unit
 ) {
+    val backCard = rememberBackCard { backStack.size }
+    val backCardPage = remember(backCard) {
+        NavEntryDecorator<NavKey> { entry -> BackCardPage(backCard) { entry.Content() } }
+    }
+
     NavDisplay(
+        entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator(), backCardPage),
         backStack = backStack,
         onBack = onBack,
         transitionSpec = {
@@ -101,11 +122,7 @@ fun Navigation(
                     scaleIn(initialScale = 0.92f, animationSpec = tween(220, delayMillis = 90)))
                 .togetherWith(fadeOut(animationSpec = tween(90)))
         },
-        predictivePopTransitionSpec = {
-            (fadeIn(animationSpec = tween(220, delayMillis = 90)) +
-                    scaleIn(initialScale = 0.92f, animationSpec = tween(220, delayMillis = 90)))
-                .togetherWith(fadeOut(animationSpec = tween(90)))
-        },
+        predictivePopTransitionSpec = { _ -> BackCardTransform },
         entryProvider = { key ->
             when(key) {
                 is Home -> NavEntry(key) {
@@ -118,6 +135,7 @@ fun Navigation(
                         onClickLocallyAvailable = { backStack.add(LocallyAvailable) },
 
                         onClickAddPodcast = { backStack.add(AddPodcast) },
+                        onClickImport = { backStack.add(OpmlImporting) },
 
                         onClickDiscover = { backStack.add(Discover) },
 
@@ -218,9 +236,7 @@ fun Navigation(
 
                 is Settings -> NavEntry(key) {
                     SettingsRoute(
-                        onLicenses = {
-                            backStack.add(Licenses)
-                        },
+                        onAbout = { backStack.add(About) },
                         onPane = {
                             onOpenPane(
                                 it
@@ -233,7 +249,25 @@ fun Navigation(
                 }
 
                 is Licenses -> NavEntry(key) {
-                    LicensesRoute {
+                    LicensesRoute(
+                        onLicense = { component, license ->
+                            backStack.add(LicenseText(component, license))
+                        }
+                    ) {
+                        backStack.removeLastOrNull()
+                    }
+                }
+
+                is LicenseText -> NavEntry(key) {
+                    LicenseTextRoute(key.component, key.license) {
+                        backStack.removeLastOrNull()
+                    }
+                }
+
+                is About -> NavEntry(key) {
+                    AboutRoute(
+                        onLicenses = { backStack.add(Licenses) }
+                    ) {
                         backStack.removeLastOrNull()
                     }
                 }

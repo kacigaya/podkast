@@ -1,7 +1,6 @@
 package app.podkast.ui.route.history
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -25,12 +24,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
+import app.kit.ui.SectionTitle
+import app.kit.ui.StatusMessage
 import app.podkast.R
 import app.podkast.api.db.model.PodcastEpisodeBundle
 import app.podkast.api.db.model.PodcastEpisodeModel
@@ -40,13 +40,13 @@ import app.podkast.ui.component.common.BackButton
 import app.podkast.ui.component.common.swipeable.SwipeableItem
 import app.podkast.ui.component.common.swipeable.SwipeableItemActionResult
 import app.podkast.ui.component.common.swipeable.SwipeableItemActions
-import app.podkast.ui.component.layout.InfoLayout
+import app.podkast.ui.component.layout.painter
+import app.podkast.ui.component.layout.statusShape
 import app.podkast.ui.component.media.FloatingMediaPlayerSpacer
 import app.podkast.ui.component.model.episode.PodcastEpisodeListItem
 import app.podkast.ui.formatPubDate
 import app.podkast.ui.helper.LocalDatabase
 import app.podkast.ui.helper.PagerScaffold
-import app.podkast.ui.theme.Typography
 import app.podkast.ui.vm.HistoryViewModel
 import kotlinx.coroutines.CoroutineScope
 
@@ -101,16 +101,14 @@ fun HistoryRoute(
         PagerScaffold(
             pager,
             isEmpty = {
-                InfoLayout(
-                    modifier = Modifier.padding(inset),
-                    icon = Icons.Rounded.History,
-                    title = { stringResource(R.string.route_history_empty_title) },
-                ) {
-                    Text(
-                        text = stringResource(R.string.route_history_empty_text),
-                        textAlign = TextAlign.Center
-                    )
-                }
+                StatusMessage(
+                    modifier = Modifier.padding(inset).fillMaxSize(),
+                    title = stringResource(R.string.route_history_empty_title),
+                    body = stringResource(R.string.route_history_empty_text),
+                    icon = Icons.Rounded.History.painter(),
+                    iconShape = statusShape,
+                    animateIcon = true
+                )
             }
         ) {
             LazyColumn(
@@ -184,18 +182,13 @@ fun LazyListScope.pagerSection(
         item(
             key = "HEADER:$label"
         ) {
-            Box(
-                Modifier
+            SectionTitle(
+                text = stringResource(label),
+                modifier = Modifier
                     .padding(12.dp)
                     .padding(top = 16.dp)
                     .animateItem()
-            ) {
-                Text(
-                    text = stringResource(label),
-                    color = MaterialTheme.colorScheme.primary,
-                    style = Typography.titleMediumEmphasized
-                )
-            }
+            )
         }
 
         items(

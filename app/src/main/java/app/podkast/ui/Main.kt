@@ -4,18 +4,24 @@ import android.annotation.SuppressLint
 import android.os.Parcelable
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FloatingToolbarDefaults
+import androidx.compose.material3.FloatingToolbarExitDirection
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.VerticalDragHandle
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
-import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.material3.adaptive.layout.AnimatedPane
 import androidx.compose.material3.adaptive.layout.PaneAdaptedValue
 import androidx.compose.material3.adaptive.layout.PaneExpansionAnchor
@@ -26,34 +32,35 @@ import androidx.compose.material3.adaptive.navigation.BackNavigationBehavior
 import androidx.compose.material3.adaptive.navigation.NavigableListDetailPaneScaffold
 import androidx.compose.material3.adaptive.navigation.ThreePaneScaffoldNavigator
 import androidx.compose.material3.adaptive.navigation.rememberListDetailPaneScaffoldNavigator
-import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffoldDefaults
-import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffoldValue
-import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
-import androidx.compose.material3.adaptive.navigationsuite.rememberNavigationSuiteScaffoldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.rememberNavBackStack
+import app.kit.ui.AdaptiveNavigation
 import app.podkast.ui.component.common.SwitchableDynamicMaterialExpressiveTheme
 import app.podkast.ui.component.media.FloatingMediaPlayer
 import app.podkast.ui.component.media.FloatingMediaPlayerHeight
 import app.podkast.ui.component.media.LocalFloatingMediaPlayerHeight
-import app.podkast.ui.component.media.LocalFloatingMediaPlayerShown
 import app.podkast.ui.dialog.bottomsheet.media.MediaPlayerBottomSheet
 import app.podkast.ui.helper.LocalDatabase
 import app.podkast.ui.helper.LocalSettingsRepository
 import app.podkast.ui.navigation.Home
-import app.podkast.ui.navigation.NavBarScaffold
+import app.podkast.ui.navigation.NavBarItems
 import app.podkast.ui.navigation.Navigation
 import app.podkast.ui.navigation.PodkastNavKey
 import app.podkast.ui.route.settings.SettingsPane
@@ -62,6 +69,7 @@ import app.podkast.ui.view.model.PodcastDetailView
 import app.podkast.ui.view.model.PodcastEpisodeDetailView
 import app.podkast.ui.vm.MainViewModel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.parcelize.Parcelize
 import kotlinx.serialization.Serializable
@@ -116,10 +124,6 @@ fun Main(
 
     val listDetailNavigator = rememberListDetailPaneScaffoldNavigator<DetailPaneKey>()
 
-    val navigationScaffoldState = rememberNavigationSuiteScaffoldState()
-    val navigationScaffoldLayoutType =
-        NavigationSuiteScaffoldDefaults.calculateFromAdaptiveInfo(currentWindowAdaptiveInfo())
-
     fun listDetailBack() {
         scope.launch {
             if(!listDetailNavigator.canNavigateBack(BackNavigationBehavior.PopUntilScaffoldValueChange)) return@launch
@@ -139,47 +143,49 @@ fun Main(
         }
     }
 
-    LaunchedEffect(backStack.last(), listDetailNavigator.scaffoldValue.primary) {
-        if(navigationScaffoldLayoutType != NavigationSuiteType.NavigationBar) return@LaunchedEffect
+    val navKey = backStack.last() as? PodkastNavKey
+    val wide = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() } >= 600.dp
+    val showNavBar = wide || navKey?.showNavBar != false
+            && listDetailNavigator.scaffoldValue.primary == PaneAdaptedValue.Hidden
+    val navBarScroll = FloatingToolbarDefaults.exitAlwaysScrollBehavior(FloatingToolbarExitDirection.Bottom)
 
-        val entry = backStack.last()
-        if(entry is PodkastNavKey) {
-            vm.hideFloatingMediaPlayer.value = !entry.showMediaPlayer
+    LaunchedEffect(showNavBar) {
+        val state = navBarScroll.state
+        val hidden = snapshotFlow { state.offsetLimit }.first { it > -Float.MAX_VALUE }
 
-            val shouldNavBeVisible =
-                entry.showNavBar && listDetailNavigator.scaffoldValue.primary == PaneAdaptedValue.Hidden
-
-            val isNavVisible =
-                navigationScaffoldState.currentValue == NavigationSuiteScaffoldValue.Visible
-            if(shouldNavBeVisible == isNavVisible) return@LaunchedEffect
-
-            if(shouldNavBeVisible) {
-                navigationScaffoldState.show()
-            } else {
-                navigationScaffoldState.hide()
-            }
-        }
+        animate(state.offset, if(showNavBar) 0f else hidden) { value, _ -> state.offset = value }
     }
 
-    val floatingMediaPlayerShown = remember { mutableStateOf(false) }
+    val disableApplePodcastsApi by LocalSettingsRepository.current.privacy.disableApplePodcastsApi
+        .collectAsState(false)
+
     val floatingMediaPlayerHeightAnimation = remember { Animatable(0f) }
 
-    NavBarScaffold(
-        layoutType = navigationScaffoldLayoutType,
-        state = navigationScaffoldState,
-        onClickItem = {
+    AdaptiveNavigation(
+        tabs = NavBarItems.entries
+            .filterNot { disableApplePodcastsApi && it == NavBarItems.DISCOVER }
+            .map { item ->
+                Triple(item, stringResource(item.label)) { Icon(item.icon, null) }
+            },
+        selected = NavBarItems.entries.find { it.navKey == navKey },
+        onSelect = {
             backStack.add(it.navKey)
             listDetailBack()
         },
-        currentNavKey = { backStack.last() }
-    ) {
+        scrollBehavior = navBarScroll
+    ) { navBarPadding ->
+        val navBarHeight by animateDpAsState(
+            if(showNavBar) navBarPadding.calculateBottomPadding() else 0.dp,
+            MaterialTheme.motionScheme.defaultSpatialSpec()
+        )
+
         Scaffold(
             floatingActionButton = {
                 FloatingMediaPlayer(
-                    hide = vm.hideFloatingMediaPlayer.value || navigationScaffoldState.isAnimating,
+                    modifier = Modifier.padding(bottom = navBarHeight.coerceAtLeast(0.dp)),
+                    hide = !wide && navKey?.showMediaPlayer == false,
                     showMediaPlayerBottomSheet = vm.showMediaPlayerBottomSheet.value,
                     onMediaPlayerShownChange = {
-                        floatingMediaPlayerShown.value = it
 
                         scope.launch {
                             floatingMediaPlayerHeightAnimation.animateTo(
@@ -198,8 +204,7 @@ fun Main(
         ) {
             CompositionLocalProvider(
                 LocalFloatingMediaPlayerHeight provides (FloatingMediaPlayerHeight + 16.dp)
-                        * floatingMediaPlayerHeightAnimation.value,
-                LocalFloatingMediaPlayerShown provides floatingMediaPlayerShown.value
+                        * floatingMediaPlayerHeightAnimation.value + navBarHeight.coerceAtLeast(0.dp)
             ) {
                 NavigableListDetailPaneScaffold(
                     defaultBackBehavior = BackNavigationBehavior.PopLatest,
@@ -337,7 +342,6 @@ private fun ThreePaneScaffoldPaneScope.DetailPane(
                     exitTransition = exitSpec
                 ) {
                     SettingsPane(
-                        showBackButton = scaffoldNavigator.scaffoldValue.secondary == PaneAdaptedValue.Hidden,
 
                         contentKey = contentKey,
                         backStack = backStack,

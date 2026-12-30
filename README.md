@@ -15,7 +15,7 @@
 Podkast is an open-source podcast app for Android. It finds shows through Apple Podcasts or their RSS feed, and plays them online or offline.
 
 > [!NOTE]
-> Podkast is a modified version of [podium](https://github.com/aimok04/podium) by aimok04 and contributors. The changes started on December 30, 2026, from podium 1.0.0-alpha09. They include the name, the application ID, and the logo.
+> Podkast is a modified version of [podium](https://github.com/aimok04/podium) by aimok04 and contributors. The changes started on December 30, 2026, from podium 1.0.0-alpha09. They include the name, the application ID, the logo, and the design.
 
 <h2 id="features"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dark/h-features.svg"><img src="assets/readme/light/h-features.svg" alt="Features"></picture></h2>
 
@@ -28,13 +28,15 @@ Podkast is an open-source podcast app for Android. It finds shows through Apple 
 - Download episodes by hand or automatically for each podcast. Podkast can delete them after some time, or once you played them.
 - Make your own lists of podcasts and episodes, next to Favorites and Hear later. The queue holds what plays next.
 - Continue an episode where you stopped, and see your listening history.
-- Change the playback speed, set a sleep timer, and choose how far the seek buttons jump.
+- Change the playback speed, set a sleep timer or a time to stop, and choose how far the seek buttons jump.
 - Skip the start and the end of each episode of a podcast.
 - Get a notification for new episodes, and choose how often Podkast checks for them.
 - Control roaming and mobile data for updates and downloads.
 - Sync subscriptions and play states with gpodder.net or the Nextcloud app [nextcloud-gpodder](https://github.com/thrillfall/nextcloud-gpodder).
 - Import and export subscriptions as OPML, and back up or restore the database.
-- Light and dark themes, with Material You colors on Android 12 and later, and colors from the podcast artwork.
+- Hold an episode to play, queue, download, or save it, and select several downloads to delete them together.
+- Light and dark themes, with Material You colors on Android 12 and later, and colors from the podcast artwork. You can choose the theme and the app language in the settings.
+- Offers new versions from GitHub.
 - English, French, German, Italian, Spanish, and Turkish.
 
 </details>
@@ -69,7 +71,7 @@ Nextcloud needs the [nextcloud-gpodder](https://github.com/thrillfall/nextcloud-
 
 <h2 id="build"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dark/h-build.svg"><img src="assets/readme/light/h-build.svg" alt="Build from source"></picture></h2>
 
-Requirements: JDK 17 and the Android SDK with platform `android-36`. Set `sdk.dir` in `local.properties`, or set `ANDROID_HOME`.
+Requirements: JDK 21 and the Android SDK with platform `android-37.2` and build-tools `36.0.0`. Set `sdk.dir` in `local.properties`, or set `ANDROID_HOME`.
 
 ```sh
 git clone https://github.com/kacigaya/podkast.git
@@ -82,8 +84,8 @@ The debug APK is in `app/build/outputs/apk/debug/`.
 <details>
 <summary><b>Technical specifications</b></summary>
 
-- **Core platform**: Kotlin 2.2.21, AGP 8.13.2, JDK 17. Compile SDK 36, min SDK 26 (Android 8.0).
-- **UI & design**: Jetpack Compose, Material 3 Expressive (`material3` 1.5.0-alpha14), and Navigation 3. Dynamic color (Material You) on Android 12+.
+- **Core platform**: Kotlin 2.5.0, AGP 9.5.3, JDK 21. Compile SDK 37.2, min SDK 26 (Android 8.0).
+- **UI & design**: Jetpack Compose, Material 3 Expressive (`material3` 1.5.0), and Navigation 3. Dynamic color (Material You) on Android 12+, brand colors from the seed `#FFC83D` otherwise. The theme, the Allo typeface, and most components come from [kit](https://github.com/kacigaya/kit).
 - **Podcasts**: the iTunes Search API and the Apple charts, without a key. [RSS Parser](https://github.com/prof18/RSS-Parser) reads the feeds.
 - **Playback**: Media3 ExoPlayer, with a media library session for Android Auto.
 - **Storage**: Room and DataStore, with WorkManager for updates and downloads.
@@ -95,7 +97,7 @@ The debug APK is in `app/build/outputs/apk/debug/`.
 <summary><b>Project structure and releases</b></summary>
 
 - Code: `app` is the only module. In `app.podkast`, `api` has the data sources, `background` has playback and workers, and `ui` has the screens.
-- Releases: a commit on `main` that starts with `release:` runs `deploy.yaml`. It signs the app with the key in the repository secrets, uploads it to Google Play, and makes a draft GitHub release.
+- Releases: a commit on `main` that starts with `release:` runs `deploy.yaml`. It signs the APK with the key in the repository secrets, and makes a draft GitHub release with the checksum that the in-app updates need.
 - README images: `uv run tools/readme-art.py` builds the images in `assets/readme/`. Run it after a change to their texts, the colors, or the logo.
 
 </details>
@@ -103,8 +105,11 @@ The debug APK is in `app/build/outputs/apk/debug/`.
 <h2 id="privacy"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dark/h-privacy.svg"><img src="assets/readme/light/h-privacy.svg" alt="Privacy"></picture></h2>
 
 - No ads, no analytics, and no Podkast account.
-- Podkast has no server. It contacts Apple Podcasts, the hosts of the feeds, images, and episodes that you open, and your sync server.
+- Podkast has no server. It contacts Apple Podcasts, the hosts of the feeds, images, and episodes of your podcasts, and your sync server.
+- Release builds ask GitHub for a new version, at most once a day after each successful check.
 - To stop all requests to Apple Podcasts, turn on **Disable usage of Apple Podcasts API** in the privacy settings. You can still add shows with their RSS feed.
+
+The full policy is in [PRIVACY.md](PRIVACY.md).
 
 <h2 id="faq"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dark/h-faq.svg"><img src="assets/readme/light/h-faq.svg" alt="FAQ"></picture></h2>
 
@@ -117,8 +122,8 @@ The debug APK is in `app/build/outputs/apk/debug/`.
 
 Podkast is based on [podium](https://github.com/aimok04/podium) by aimok04, whose authors wrote most of this app and its translations.
 
-The app text and the README images use the [Google Sans Flex](https://fonts.google.com/specimen/Google+Sans+Flex) typeface, under the SIL Open Font License 1.1. The icons in this README are Material Symbols, under the Apache License 2.0.
+The app text and the README images use the [Allo](https://allo.joshpuckett.me/) typeface by Josh Puckett, under the SIL Open Font License 1.1 ([licenses/Allo-OFL.txt](licenses/Allo-OFL.txt)). The icons in this README are Material Symbols, under the Apache License 2.0.
 
 Podkast is licensed under the **GNU General Public License v3.0** ([LICENSE](LICENSE)), like podium. Podkast is not affiliated with podium, Apple, gpodder.net, or Nextcloud.
 
-In the app, Settings > Open-source licenses lists the libraries with their licenses.
+In the app, Settings > About > Licenses lists the libraries with their licenses.

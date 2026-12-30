@@ -26,21 +26,21 @@ import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.SearchBarScrollBehavior
 import androidx.compose.material3.SearchBarState
 import androidx.compose.material3.SearchBarValue
-import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
+import app.kit.ui.StatusMessage
 import app.podkast.R
 import app.podkast.api.db.model.PodcastEpisodeModel
 import app.podkast.ui.component.common.CommonSearchInputField
-import app.podkast.ui.component.layout.InfoLayout
+import app.podkast.ui.component.layout.painter
+import app.podkast.ui.component.layout.statusShape
 import app.podkast.ui.component.model.PodcastCard
 import app.podkast.ui.component.model.episode.PodcastEpisodeListItem
 import app.podkast.ui.helper.LocalDatabase
@@ -137,15 +137,14 @@ private fun SearchContent(
     ) { state ->
         when(state) {
             is LibrarySearchState.Idle -> {
-                InfoLayout(
-                    icon = Icons.Rounded.Search,
-                    title = { stringResource(R.string.route_library_search_title) }
-                ) {
-                    Text(
-                        text = stringResource(R.string.route_library_search_text),
-                        textAlign = TextAlign.Center
-                    )
-                }
+                StatusMessage(
+                    modifier = Modifier.fillMaxSize(),
+                    title = stringResource(R.string.route_library_search_title),
+                    body = stringResource(R.string.route_library_search_text),
+                    icon = Icons.Rounded.Search.painter(),
+                    iconShape = statusShape,
+                    animateIcon = true
+                )
             }
 
             is LibrarySearchState.Done -> {
@@ -160,15 +159,14 @@ private fun SearchContent(
                 ) { isEmpty ->
                     when(isEmpty) {
                         true -> {
-                            InfoLayout(
-                                icon = Icons.Rounded.SearchOff,
-                                title = { stringResource(R.string.route_library_search_empty_title) },
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.route_library_search_empty_text),
-                                    textAlign = TextAlign.Center
-                                )
-                            }
+                            StatusMessage(
+                                modifier = Modifier.fillMaxSize(),
+                                title = stringResource(R.string.route_library_search_empty_title),
+                                body = stringResource(R.string.route_library_search_empty_text),
+                                icon = Icons.Rounded.SearchOff.painter(),
+                                iconShape = statusShape,
+                                animateIcon = true
+                            )
                         }
 
                         else -> {

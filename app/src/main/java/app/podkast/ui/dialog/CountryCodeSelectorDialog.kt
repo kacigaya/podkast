@@ -3,42 +3,38 @@ package app.podkast.ui.dialog
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SegmentedListItem
-import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import app.kit.theme.Space
+import app.kit.ui.RadioRow
+import app.kit.ui.SearchField
 import app.podkast.R
+import app.podkast.ui.component.layout.painter
+import java.util.Locale
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
-import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -47,8 +43,6 @@ fun CountryCodeSelectorDialog(
     onValueChange: (value: String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val scope = rememberCoroutineScope()
-
     val sheetState = rememberModalBottomSheetState()
 
     val vm: CountryCodeSelectorViewModel = viewModel()
@@ -64,33 +58,18 @@ fun CountryCodeSelectorDialog(
         Column(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            OutlinedTextField(
-                modifier = Modifier
-                    .padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
-                    .fillMaxWidth(),
-                singleLine = true,
-
-                leadingIcon = {
-                    Icon(Icons.Rounded.Search, stringResource(R.string.common_search))
-                },
-                placeholder = {
-                    Text(stringResource(R.string.common_search))
-                },
-
-                value = query,
-                onValueChange = {
-                    vm.onQueryChange(it)
-                }
-            )
-
-            HorizontalDivider(
-                Modifier
-                    .padding(start = 32.dp, end = 32.dp)
-                    .widthIn(max = 96.dp)
-                    .fillMaxWidth()
+            SearchField(
+                modifier = Modifier.padding(horizontal = Space.S16),
+                query = query,
+                onQueryChange = vm::onQueryChange,
+                label = stringResource(R.string.common_search),
+                icon = Icons.Rounded.Search.painter(),
+                clearLabel = stringResource(R.string.common_action_clear),
+                clearIcon = Icons.Rounded.Close.painter()
             )
 
             LazyColumn(
+                modifier = Modifier.selectableGroup(),
                 verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
                 contentPadding = PaddingValues(16.dp)
             ) {
@@ -100,31 +79,13 @@ fun CountryCodeSelectorDialog(
                 ) {
                     val country = countries[it]
 
-                    SegmentedListItem(
+                    RadioRow(
+                        title = "${country.emojiFlag} ${country.displayName}",
+                        summary = country.countryCode,
                         selected = value == country.countryCode,
-                        shapes = ListItemDefaults.segmentedShapes(
-                            index = it,
-                            count = countries.size
-                        ),
-
-                        leadingContent = {
-                            Text(
-                                text = country.emojiFlag,
-                                fontSize = 24.sp
-                            )
-                        },
-                        overlineContent = {
-                            Text(country.countryCode)
-                        },
-                        content = {
-                            Text(country.displayName)
-                        },
-
-                        onClick = {
-                            scope.launch {
-                                onValueChange(country.countryCode)
-                            }
-                        }
+                        onSelect = { onValueChange(country.countryCode) },
+                        index = it,
+                        count = countries.size
                     )
                 }
             }

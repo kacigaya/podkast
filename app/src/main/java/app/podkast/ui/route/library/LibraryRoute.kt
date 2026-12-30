@@ -33,7 +33,6 @@ import app.podkast.R
 import app.podkast.api.db.model.PodcastEpisodeModel
 import app.podkast.ui.component.library.LibraryItem
 import app.podkast.ui.component.media.FloatingMediaPlayerSpacer
-import app.podkast.ui.component.media.LocalFloatingMediaPlayerShown
 import app.podkast.ui.component.model.list.ListLibraryItem
 import app.podkast.ui.dialog.bottomsheet.ListCreateBottomSheet
 import app.podkast.ui.helper.LocalDatabase
@@ -86,8 +85,6 @@ fun LibraryRoute(
             )
         }
     ) { inset ->
-        val floatingMediaPlayerShown = LocalFloatingMediaPlayerShown.current
-
         LazyVerticalGrid(
             state = if(
                 (systemLists.loadState.isIdle || systemLists.itemCount > 0)
@@ -217,10 +214,8 @@ fun LibraryRoute(
                 )
             }
 
-            if(floatingMediaPlayerShown) {
-                item(span = { GridItemSpan(maxLineSpan) }) {
-                    FloatingMediaPlayerSpacer()
-                }
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                FloatingMediaPlayerSpacer()
             }
         }
     }

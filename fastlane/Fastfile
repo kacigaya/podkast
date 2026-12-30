@@ -12,73 +12,19 @@
 require 'fileutils'
 
 lane :release do
-    build_release
-    deploy_release
+    gradle(task: "clean assembleRelease")
     deploy_github
 end
 
-lane :beta do
-    build_release
-    deploy_beta
-    deploy_github_pre_release
-end
-
-desc "Build signed apk for GitHub release"
-lane :build_release do
-    gradle(task: "clean assembleRelease")
-
-    FileUtils.mkdir_p("out")
-    FileUtils.cp("../app/build/outputs/apk/release/app-release.apk", "out/release.apk")
-    lane_context[SharedValues::GRADLE_APK_OUTPUT_PATH] = "fastlane/out/release.apk"
-
-    gradle(task: "clean bundleRelease")
-
-    FileUtils.cp("../app/build/outputs/bundle/release/app-release.aab", "out/release.aab")
-    lane_context[SharedValues::GRADLE_AAB_OUTPUT_PATH] = "fastlane/out/release.aab"
-end
-
-desc "Deploy bundleRelease to Google Play"
-lane :deploy_release do
-    upload_to_play_store(
-        skip_upload_apk: true,
-        aab: "fastlane/out/release.aab"
-    )
-end
-
-desc "Deploy bundleRelease to Google Play beta track"
-lane :deploy_beta do
-    upload_to_play_store(
-        skip_upload_apk: true,
-        track: 'beta',
-        aab: "fastlane/out/release.aab"
-    )
-end
-
-desc "Prepare deployment on GitHub"
+desc "Prepare deployment on GitHub, as a pre-release while the version has a suffix"
 lane :deploy_github do
     version = retrieve_version()
+    apk = "podkast-#{version}.apk"
 
-    FileUtils.mkdir_p("out/gh")
-    FileUtils.cp("out/release.apk", "out/gh/app-release.apk")
-
-    set_github_release(
-        repository_name: "kacigaya/podkast",
-        api_token: ENV["GITHUB_TOKEN"],
-        name: "v#{version}",
-        tag_name: "v#{version}",
-        description: (File.read("metadata/changelog.md") rescue "No changelog provided"),
-        commitish: "main",
-        upload_assets: ["fastlane/out/gh/app-release.apk"],
-        is_draft: true
-    )
-end
-
-desc "Prepare deployment on GitHub (as pre-release)"
-lane :deploy_github_pre_release do
-    version = retrieve_version()
-
-    FileUtils.mkdir_p("out/gh")
-    FileUtils.cp("out/release.apk", "out/gh/app-release.apk")
+    FileUtils.rm_rf("out")
+    FileUtils.mkdir_p("out")
+    FileUtils.cp("../app/build/outputs/apk/release/app-release.apk", "out/#{apk}")
+    sh("cd out && sha256sum #{apk} > SHA256SUMS.txt")
 
     set_github_release(
         repository_name: "kacigaya/podkast",
@@ -87,8 +33,8 @@ lane :deploy_github_pre_release do
         tag_name: "v#{version}",
         description: (File.read("metadata/changelog.md") rescue "No changelog provided"),
         commitish: "main",
-        upload_assets: ["fastlane/out/gh/app-release.apk"],
+        upload_assets: ["fastlane/out/#{apk}", "fastlane/out/SHA256SUMS.txt"],
         is_draft: true,
-        is_prerelease: true
+        is_prerelease: version.include?("-")
     )
 end

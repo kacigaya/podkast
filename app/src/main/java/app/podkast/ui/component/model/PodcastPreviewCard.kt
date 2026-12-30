@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -18,11 +19,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.min
-import app.podkast.api.db.model.PodcastModel
 import app.podkast.api.model.PodcastPreviewModel
 import app.podkast.ui.dialog.ShimmerAsyncImage
-import app.podkast.ui.theme.Typography
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -59,7 +57,7 @@ fun PodcastPreviewCard(
                 text = podcast.title,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                style = Typography.titleSmallEmphasized
+                style = MaterialTheme.typography.titleSmallEmphasized
             )
 
             Spacer(Modifier.height(4.dp))
@@ -69,7 +67,7 @@ fun PodcastPreviewCard(
                 minLines = 2,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                style = Typography.labelMedium
+                style = MaterialTheme.typography.labelMedium
             )
         }
     }

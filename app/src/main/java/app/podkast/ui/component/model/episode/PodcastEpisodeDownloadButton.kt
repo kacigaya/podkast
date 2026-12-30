@@ -1,6 +1,5 @@
 package app.podkast.ui.component.model.episode
 
-import android.util.Log
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
@@ -10,9 +9,9 @@ import androidx.compose.material.icons.rounded.DownloadDone
 import androidx.compose.material.icons.rounded.DownloadForOffline
 import androidx.compose.material.icons.rounded.Downloading
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalToggleButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
@@ -126,7 +125,7 @@ fun PodcastEpisodeDownloadButton(
             state = animateState.value,
             minimumState = 0f,
             checked = bundle.download != null,
-            colors = ToggleButtonDefaults.tonalToggleButtonColors(),
+            colors = FilledTonalToggleButtonDefaults.colors(),
             onCheckedChange = { onCheckedChange() },
             content = { inner() }
         )
@@ -134,6 +133,7 @@ fun PodcastEpisodeDownloadButton(
 
     if(showDownloadManagementBottomSheet.value) DownloadManagementBottomSheet(
         bundle = bundle,
+        scope = scope,
         onDismiss = {
             showDownloadManagementBottomSheet.value = false
         }

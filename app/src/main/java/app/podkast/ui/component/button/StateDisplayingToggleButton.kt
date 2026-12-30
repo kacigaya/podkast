@@ -1,11 +1,6 @@
 package app.podkast.ui.component.button
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ButtonElevation
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonColors
@@ -23,21 +18,17 @@ fun StateDisplayingToggleButton(
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    colors: ToggleButtonColors = ToggleButtonDefaults.toggleButtonColors(),
-    elevation: ButtonElevation? = ButtonDefaults.buttonElevation(),
-    border: BorderStroke? = null,
-    contentPadding: PaddingValues = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
-    interactionSource: MutableInteractionSource? = null,
+    colors: ToggleButtonColors = ToggleButtonDefaults.colors(),
     content: @Composable RowScope.() -> Unit
 ) {
-    val leftColor = ToggleButtonDefaults.toggleButtonColors(
+    val leftColor = ToggleButtonDefaults.colors(
         containerColor = colors.checkedContainerColor,
         contentColor = colors.checkedContentColor,
         checkedContainerColor = colors.checkedContainerColor,
         checkedContentColor = colors.checkedContentColor
     )
 
-    val rightColor = ToggleButtonDefaults.toggleButtonColors(
+    val rightColor = ToggleButtonDefaults.colors(
         containerColor = colors.containerColor,
         contentColor = colors.contentColor,
         checkedContainerColor = colors.containerColor,
@@ -54,10 +45,6 @@ fun StateDisplayingToggleButton(
             modifier = modifier,
             enabled = enabled,
             colors = if(left) leftColor else rightColor,
-            elevation = elevation,
-            border = border,
-            contentPadding = contentPadding,
-            interactionSource = interactionSource,
             content = content
         )
     }

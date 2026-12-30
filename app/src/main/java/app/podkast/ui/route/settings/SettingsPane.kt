@@ -2,11 +2,12 @@ package app.podkast.ui.route.settings
 
 import android.annotation.SuppressLint
 import androidx.activity.compose.BackHandler
+import androidx.annotation.OptIn
 import androidx.compose.runtime.Composable
+import androidx.media3.common.util.UnstableApi
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import app.podkast.ui.DetailPaneKey
-import app.podkast.ui.component.common.BackButton
 import app.podkast.ui.navigation.OpmlImporting
 import app.podkast.ui.navigation.Restore
 import app.podkast.ui.route.settings.pane.SettingsAppearanceKey
@@ -31,99 +32,36 @@ import kotlinx.serialization.Serializable
 @Serializable
 open class SettingsPaneKey : DetailPaneKey()
 
+@OptIn(UnstableApi::class)
 @Composable
 fun SettingsPane(
-    showBackButton: Boolean,
-
     contentKey: SettingsPaneKey,
     backStack: NavBackStack<NavKey>,
 
     onClose: () -> Unit
 ) {
-    BackHandler {
-        onClose()
-    }
-
-    @Composable
-    fun NavigationIcon() {
-        if(showBackButton) BackButton {
-            onClose()
-        }
-    }
+    BackHandler(onBack = onClose)
 
     when(contentKey) {
-        is SettingsDatabaseKey -> {
-            SettingsDatabasePane(
-                navigationIcon = {
-                    NavigationIcon()
-                },
+        is SettingsDatabaseKey -> SettingsDatabasePane(
+            onBack = onClose,
+            onRestore = {
+                onClose()
+                backStack.add(Restore)
+            },
+            onOpmlImport = {
+                onClose()
+                backStack.add(OpmlImporting)
+            }
+        )
 
-                onRestore = {
-                    onClose()
-                    backStack.add(Restore)
-                },
-                onOpmlImport = {
-                    onClose()
-                    backStack.add(OpmlImporting)
-                }
-            )
-        }
-
-        is SettingsAppearanceKey -> {
-            SettingsAppearancePane(
-                navigationIcon = {
-                    NavigationIcon()
-                }
-            )
-        }
-
-        is SettingsPlaybackKey -> {
-            SettingsPlaybackPane(
-                navigationIcon = {
-                    NavigationIcon()
-                }
-            )
-        }
-
-        is SettingsBackgroundActivityKey -> {
-            SettingsBackgroundActivityPane(
-                navigationIcon = {
-                    NavigationIcon()
-                }
-            )
-        }
-
-        is SettingsDownloadsAndStorageKey -> {
-            SettingsDownloadsAndStoragePane(
-                navigationIcon = {
-                    NavigationIcon()
-                }
-            )
-        }
-
-        is SettingsSynchronizationKey -> {
-            SettingsSynchronizationPane(
-                navigationIcon = {
-                    NavigationIcon()
-                }
-            )
-        }
-
-        is SettingsPrivacyKey -> {
-            SettingsPrivacyPane(
-                navigationIcon = {
-                    NavigationIcon()
-                }
-            )
-        }
-
-        is SettingsDebugKey -> {
-            SettingsDebugPane(
-                navigationIcon = {
-                    NavigationIcon()
-                }
-            )
-        }
+        is SettingsAppearanceKey -> SettingsAppearancePane(onClose)
+        is SettingsPlaybackKey -> SettingsPlaybackPane(onClose)
+        is SettingsBackgroundActivityKey -> SettingsBackgroundActivityPane(onClose)
+        is SettingsDownloadsAndStorageKey -> SettingsDownloadsAndStoragePane(onClose)
+        is SettingsSynchronizationKey -> SettingsSynchronizationPane(onClose)
+        is SettingsPrivacyKey -> SettingsPrivacyPane(onClose)
+        is SettingsDebugKey -> SettingsDebugPane(onClose)
 
         else -> throw Exception("Unknown instance of SettingsPaneKey")
     }

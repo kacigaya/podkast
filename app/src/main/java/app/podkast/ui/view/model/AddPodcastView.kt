@@ -1,8 +1,6 @@
 package app.podkast.ui.view.model
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -18,21 +16,17 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.NewReleases
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LoadingIndicatorDefaults
-import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
-import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
@@ -50,10 +44,14 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.kit.ui.LoadingPane
+import app.kit.ui.StatusMessage
 import app.podkast.R
+import app.podkast.ui.component.layout.DoneMessage
+import app.podkast.ui.component.layout.painter
+import app.podkast.ui.component.layout.statusShape
 import app.podkast.ui.dialog.ShimmerAsyncImage
 import app.podkast.ui.helper.LocalDatabase
-import app.podkast.ui.theme.Typography
 import app.podkast.ui.vm.AddPodcastState
 import app.podkast.ui.vm.AddPodcastViewModel
 import coil3.compose.AsyncImagePainter
@@ -165,16 +163,10 @@ fun AddPodcastView(
                 }
             }
 
-            is AddPodcastState.Loading -> Box(
-                Modifier
-                    .padding(24.dp)
-                    .fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) {
-                ContainedLoadingIndicator(
-                    Modifier.size(96.dp)
-                )
-            }
+            is AddPodcastState.Loading -> LoadingPane(
+                stringResource(R.string.common_loading),
+                Modifier.fillMaxSize()
+            )
 
             is AddPodcastState.Preview -> Box(
                 Modifier
@@ -219,7 +211,7 @@ fun AddPodcastView(
                             text = state.podcast.fetchTitle(),
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
-                            style = Typography.displaySmallEmphasized,
+                            style = MaterialTheme.typography.displaySmallEmphasized,
                             textAlign = TextAlign.Center
                         )
 
@@ -227,7 +219,7 @@ fun AddPodcastView(
                             text = state.podcast.author,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            style = Typography.bodyMedium,
+                            style = MaterialTheme.typography.bodyMedium,
                             textAlign = TextAlign.Center
                         )
                     }
@@ -280,44 +272,15 @@ fun AddPodcastView(
                 }
             }
 
-            is AddPodcastState.Done -> Box(
-                Modifier
-                    .padding(24.dp)
-                    .fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) {
-                LaunchedEffect(Unit) {
-                    scope.launch {
-                        delay(500)
-                        onBack(vm.origin)
-                    }
-                }
+            is AddPodcastState.Done -> DoneMessage { onBack(vm.origin) }
 
-                Box(
-                    Modifier
-                        .size(96.dp)
-                        .clip(MaterialShapes.Cookie12Sided.toShape())
-                        .background(LoadingIndicatorDefaults.containedContainerColor),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        modifier = Modifier.size(48.dp),
-                        imageVector = Icons.Rounded.Check,
-                        contentDescription = stringResource(R.string.common_done),
-                        tint = LoadingIndicatorDefaults.containedIndicatorColor
-                    )
-                }
-            }
-
-            is AddPodcastState.Error -> Column(
-                Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(
-                    text = state.reason
-                )
-            }
+            is AddPodcastState.Error -> StatusMessage(
+                modifier = Modifier.fillMaxSize(),
+                title = stringResource(R.string.layout_error_title),
+                body = state.reason,
+                icon = Icons.Rounded.NewReleases.painter(),
+                iconShape = statusShape
+            )
         }
     }
 }

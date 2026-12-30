@@ -1,38 +1,19 @@
 package app.podkast.ui.route.settings.pane
 
 import android.annotation.SuppressLint
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Replay
-import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import app.kit.ui.SettingsGroup
 import app.podkast.R
-import app.podkast.ui.component.settings.SettingsSecondsSliderListItem
-import app.podkast.ui.custom.icons.Forward
-import app.podkast.ui.helper.LocalDatabase
+import app.podkast.ui.component.SecondsField
+import app.podkast.ui.component.layout.PodkastScreen
 import app.podkast.ui.helper.LocalSettingsRepository
 import app.podkast.ui.route.settings.SettingsPaneKey
 import app.podkast.ui.vm.MediaPlayerViewModel
-import app.podkast.ui.vm.SettingsViewModel
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 
@@ -40,103 +21,54 @@ import kotlinx.serialization.Serializable
 @Serializable
 class SettingsPlaybackKey : SettingsPaneKey()
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsPlaybackPane(
-    navigationIcon: @Composable () -> Unit
+    onBack: () -> Unit
 ) {
     val scope = rememberCoroutineScope()
-
-    val db = LocalDatabase.current
-    val settingsRepository = LocalSettingsRepository.current
-
-    val vm = viewModel { SettingsViewModel(db, settingsRepository) }
+    val behavior = LocalSettingsRepository.current.behavior
     val mediaPlayerViewModel = viewModel<MediaPlayerViewModel>()
 
-    Scaffold(
-        topBar = {
-            CenterAlignedTopAppBar(
-                navigationIcon = navigationIcon,
+    val seekBack by behavior.playerSeekBackIncrement.collectAsState(null)
+    val seekForward by behavior.playerSeekForwardIncrement.collectAsState(null)
 
-                title = {
-                    Text(stringResource(R.string.route_settings_playback))
-                }
-            )
-        }
+    PodkastScreen(
+        title = stringResource(R.string.route_settings_playback),
+        onBack = onBack
     ) {
-        LazyColumn(
-            Modifier
-                .padding(it)
-                .fillMaxSize(),
-            contentPadding = PaddingValues(16.dp),
+        item {
+            SettingsGroup {
+                seekBack?.let { increment ->
+                    SecondsField(
+                        label = stringResource(R.string.route_settings_player_seek_back_increment),
+                        value = (increment / 1000).toInt(),
+                        onValueChange = {
+                            scope.launch {
+                                behavior.setPlayerSeekBackIncrement(it * 1000L)
+                                mediaPlayerViewModel.updateSeekBackIncrement(it * 1000L)
+                            }
+                        },
+                        range = 1..120,
+                        index = 0,
+                        count = 2
+                    )
+                }
 
-            verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
-        ) {
-            item {
-                val increment = vm.repository.behavior.playerSeekBackIncrement.collectAsState(10000)
-
-                val seconds = remember { mutableStateOf(10) }
-                LaunchedEffect(increment.value) { seconds.value = (increment.value / 1000).toInt() }
-
-                SettingsSecondsSliderListItem(
-                    icon = {
-                        Icon(
-                            Icons.Rounded.Replay,
-                            stringResource(R.string.route_settings_player_seek_back_increment)
-                        )
-                    },
-                    label = stringResource(R.string.route_settings_player_seek_back_increment),
-
-                    value = seconds.value,
-                    onValueChange = { seconds.value = it },
-
-                    min = 1,
-                    max = 120,
-
-                    onValueChangeFinished = {
-                        scope.launch {
-                            vm.repository.behavior.setPlayerSeekBackIncrement(seconds.value * 1000L)
-                            mediaPlayerViewModel.updateSeekBackIncrement(seconds.value * 1000L)
-                        }
-                    },
-
-                    index = 0,
-                    count = 2
-                )
-            }
-
-            item {
-                val increment =
-                    vm.repository.behavior.playerSeekForwardIncrement.collectAsState(10000)
-
-                val seconds = remember { mutableStateOf(10) }
-                LaunchedEffect(increment.value) { seconds.value = (increment.value / 1000).toInt() }
-
-                SettingsSecondsSliderListItem(
-                    icon = {
-                        Icon(
-                            Icons.Rounded.Forward,
-                            stringResource(R.string.route_settings_player_seek_forward_increment)
-                        )
-                    },
-                    label = stringResource(R.string.route_settings_player_seek_forward_increment),
-
-                    value = seconds.value,
-                    onValueChange = { seconds.value = it },
-
-                    min = 1,
-                    max = 120,
-
-                    onValueChangeFinished = {
-                        scope.launch {
-                            vm.repository.behavior.setPlayerSeekForwardIncrement(seconds.value * 1000L)
-                            mediaPlayerViewModel.updateSeekForwardIncrement(seconds.value * 1000L)
-                        }
-                    },
-
-                    index = 1,
-                    count = 2
-                )
+                seekForward?.let { increment ->
+                    SecondsField(
+                        label = stringResource(R.string.route_settings_player_seek_forward_increment),
+                        value = (increment / 1000).toInt(),
+                        onValueChange = {
+                            scope.launch {
+                                behavior.setPlayerSeekForwardIncrement(it * 1000L)
+                                mediaPlayerViewModel.updateSeekForwardIncrement(it * 1000L)
+                            }
+                        },
+                        range = 1..120,
+                        index = 1,
+                        count = 2
+                    )
+                }
             }
         }
     }

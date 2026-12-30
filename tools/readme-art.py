@@ -7,7 +7,7 @@
 
 Adapted from the same script in github.com/kacigaya/kanap. GitHub shows README SVGs as images, and an
 SVG image cannot load a font, so each text is shaped with HarfBuzz and written as outlines of the
-app's own typeface, Google Sans Flex. The logo and the banner color come from the launcher icon. The
+app's own typeface, Allo. The logo and the banner color come from the launcher icon. The
 other colors are the tonal spot schemes (2021 spec) of the logo color #FFC83D. The icons are Material
 Symbols Rounded.
 
@@ -17,13 +17,16 @@ Run it from the repository root after a change to the texts, colors, or logo:
 
 A text that does not fit its box stops the script. Shorten the text or change the layout.
 """
+import hashlib
 import re
 from pathlib import Path
+from urllib.request import urlopen
 
 import uharfbuzz as hb
 
 RES = Path("app/src/main/res")
-FONT = RES / "font/google_sans_flex.ttf"
+FONT = "https://raw.githubusercontent.com/kacigaya/kit/v0.1.0/theme/src/main/res/font/allo_variable.ttf"
+FONT_SHA256 = "216d1457416fe16c097c5d803f0e13e623f29d099b137defb2789d0131c93c75"
 OUT = Path("assets/readme")
 
 THEMES = {
@@ -88,7 +91,14 @@ FEATURES = [
 ]
 
 
-_face = hb.Face(hb.Blob(FONT.read_bytes()))
+def font_data() -> bytes:
+    data = urlopen(FONT, timeout=60).read()
+    if hashlib.sha256(data).hexdigest() != FONT_SHA256:
+        raise SystemExit(f"The SHA-256 of {FONT} does not match the bundled Allo 1.2.4.")
+    return data
+
+
+_face = hb.Face(hb.Blob(font_data()))
 _fonts: dict[tuple[int, int], hb.Font] = {}
 _glyphs: dict[tuple[int, float, int], str] = {}
 UPEM = _face.upem
@@ -103,7 +113,7 @@ def font(wght: int, size: float) -> hb.Font:
     key = (wght, min(144, max(6, round(size))))
     if key not in _fonts:
         f = hb.Font(_face)
-        f.set_variations({"wght": wght, "opsz": key[1]})
+        f.set_variations({"wght": wght, "ROND": 50, "opsz": min(32, max(9, key[1]))})
         _fonts[key] = f
     return _fonts[key]
 

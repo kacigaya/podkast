@@ -96,6 +96,14 @@ class DiscoverViewModel : ViewModel() {
         }
     }
 
+    fun retry(
+        countryCode: String,
+        index: Int
+    ) {
+        states[index] = State.Loading()
+        updatePage(countryCode, index)
+    }
+
     fun updatePage(
         countryCode: String,
         index: Int
