@@ -13,7 +13,8 @@ Podkast: an Android podcast app in Kotlin and Jetpack Compose. It is based on [p
 - In-app updates (`App.updates`) need `podkast-<version>.apk` and `SHA256SUMS.txt` in each GitHub release, and a `versionName` such as `0.1.0` or `0.1.0-alpha.1`. Debug builds do not check. Never publish this app on Google Play or F-Droid while it has `kit-update`.
 - Podcast search and charts use the Apple Podcasts API, without a key.
 - Keep `LICENSE` (GPL-3.0) and the podium credit in the README and in the settings.
-- `.github/workflows/deploy.yaml` makes a draft GitHub release when a commit on `main` starts with `release:`. It needs repository secrets.
+- `.github/workflows/deploy.yaml` makes a draft GitHub release when a commit on `main` starts with `release:`. Check the files, push the tag `v<version>` on that commit, then publish the draft.
+- The release key is `~/.config/podkast/release.jks`, with its passwords in `signing.env`. The repository secrets `KEYSTORE_FILE` (base64) and `SIGNING_*` hold copies. Never replace this key, because phones refuse an update that has another signature.
 
 ## Layout
 

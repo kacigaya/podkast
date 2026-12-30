@@ -28,7 +28,7 @@ lane :deploy_github do
 
     set_github_release(
         repository_name: "kacigaya/podkast",
-        api_token: ENV["GITHUB_TOKEN"],
+        api_bearer: ENV["GITHUB_TOKEN"],
         name: "v#{version}",
         tag_name: "v#{version}",
         description: (File.read("metadata/changelog.md") rescue "No changelog provided"),

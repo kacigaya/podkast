@@ -43,7 +43,7 @@ Podkast is an open-source podcast app for Android. It finds shows through Apple 
 
 <h2 id="install"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dark/h-install.svg"><img src="assets/readme/light/h-install.svg" alt="Install"></picture></h2>
 
-There is no release yet. For now, [build the app from source](#build).
+Download the APK from the [latest release](https://github.com/kacigaya/podkast/releases/latest) and open it on your phone. The app then offers new versions itself. You can also [build it from source](#build).
 
 | Requirement | Version |
 |---|---|
