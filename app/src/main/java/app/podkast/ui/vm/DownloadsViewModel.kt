@@ -3,6 +3,7 @@ package app.podkast.ui.vm
 import android.content.Context
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import app.podkast.api.db.AppDatabase
