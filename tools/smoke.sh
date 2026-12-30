@@ -3,12 +3,14 @@ set -eu
 app=io.github.kacigaya.podkast
 adb install -r -g "$1"
 adb logcat -c
-adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -p "$app"
+launcher=$(adb shell cmd package resolve-activity --brief "$app" | tail -n 1 | tr -d '\r')
+[ "$launcher" = "$app/app.podkast.Default" ] || { echo "Unexpected launcher icon: $launcher"; exit 1; }
+adb shell am start -W -n "$launcher"
 
 shown=
 for _ in $(seq 20); do
   sleep 3
-  if adb exec-out uiautomator dump /dev/tty | grep -q 'text="Home"'; then shown=1; break; fi
+  if adb exec-out uiautomator dump /dev/tty | grep -q "text=\"Podkast\"[^>]*package=\"$app\""; then shown=1; break; fi
 done
 
 adb exec-out screencap -p > smoke.png
