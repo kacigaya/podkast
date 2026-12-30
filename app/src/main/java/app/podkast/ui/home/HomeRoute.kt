@@ -48,8 +48,10 @@ import app.kit.ui.AddAction
 import app.kit.ui.AddMenu
 import app.kit.ui.StatusMessage
 import app.podkast.R
+import app.podkast.api.db.model.episode.PodcastEpisodeBundle
 import app.podkast.api.db.model.episode.PodcastEpisodeModel
 import app.podkast.ui.component.episode.PodcastEpisodeListItem
+import app.podkast.ui.component.layout.FloatingMediaPlayerSpacer
 import app.podkast.ui.component.layout.LocalFloatingMediaPlayerHeight
 import app.podkast.ui.component.layout.painter
 import app.podkast.ui.component.layout.statusShape
@@ -59,7 +61,6 @@ import app.podkast.ui.helper.LocalDatabase
 import app.podkast.ui.helper.LocalSettingsRepository
 import app.podkast.ui.helper.PagerScaffold
 import app.podkast.ui.player.FloatingMediaPlayerBreakpoint
-import app.podkast.ui.player.FloatingMediaPlayerSpacer
 
 @OptIn(
     ExperimentalMaterial3Api::class, ExperimentalMaterial3AdaptiveApi::class,
@@ -208,121 +209,27 @@ fun HomeRoute(
                             if(continuePlayingPager.itemCount > 0) item(
                                 key = "CONTINUE_PLAYING"
                             ) {
-                                Section(
+                                EpisodeSection(
                                     modifier = Modifier.animateItem(),
                                     title = stringResource(R.string.route_continue_playing),
-                                    badge = {
-                                        Badge {
-                                            Text(
-                                                text = continuePlayingPager.itemCount.toString()
-                                            )
-                                        }
-                                    },
-                                    onClickExpand = { onClickContinuePlaying() }
-                                ) {
-                                    val backgroundColor = MaterialTheme.colorScheme.background
-
-                                    val count = continuePlayingPager.itemCount.coerceAtMost(2)
-
-                                    Column(
-                                        Modifier
-                                            .padding(start = 16.dp, end = 16.dp)
-                                            .drawWithContent {
-                                                drawContent()
-
-                                                if(continuePlayingPager.itemCount > 2) drawRect(
-                                                    Brush.verticalGradient(
-                                                        listOf(
-                                                            Color.Transparent,
-                                                            backgroundColor
-                                                        )
-                                                    )
-                                                )
-                                            },
-                                        verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
-                                    ) {
-                                        repeat(count) {
-                                            val item = continuePlayingPager[it] ?: return@repeat
-
-                                            PodcastEpisodeListItem(
-                                                bundle = item.toPodcastEpisodeBundle(),
-
-                                                descriptionText = item.episode.podcastTitle,
-
-                                                index = it,
-                                                count = count,
-
-                                                colors = ListItemDefaults.segmentedColors(
-                                                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-                                                ),
-
-                                                onClick = {
-                                                    onClickEpisode(item.episode)
-                                                }
-                                            )
-                                        }
-                                    }
-                                }
+                                    itemCount = continuePlayingPager.itemCount,
+                                    getItem = { continuePlayingPager[it]?.toPodcastEpisodeBundle() },
+                                    onClickExpand = onClickContinuePlaying,
+                                    onClickEpisode = onClickEpisode
+                                )
                             }
 
                             if(newEpisodesPager.itemCount > 0) item(
                                 key = "NEW_EPISODES"
                             ) {
-                                Section(
+                                EpisodeSection(
                                     modifier = Modifier.animateItem(),
                                     title = stringResource(R.string.route_new_episodes),
-                                    badge = {
-                                        Badge {
-                                            Text(
-                                                text = newEpisodesPager.itemCount.toString()
-                                            )
-                                        }
-                                    },
-                                    onClickExpand = { onClickNewEpisodes() }
-                                ) {
-                                    val backgroundColor = MaterialTheme.colorScheme.background
-
-                                    val count = newEpisodesPager.itemCount.coerceAtMost(2)
-
-                                    Column(
-                                        Modifier
-                                            .padding(start = 16.dp, end = 16.dp)
-                                            .drawWithContent {
-                                                drawContent()
-
-                                                if(newEpisodesPager.itemCount > 2) drawRect(
-                                                    Brush.verticalGradient(
-                                                        listOf(
-                                                            Color.Transparent,
-                                                            backgroundColor
-                                                        )
-                                                    )
-                                                )
-                                            },
-                                        verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
-                                    ) {
-                                        repeat(count) {
-                                            val item = newEpisodesPager[it] ?: return@repeat
-
-                                            PodcastEpisodeListItem(
-                                                bundle = item,
-
-                                                descriptionText = item.episode.podcastTitle,
-
-                                                index = it,
-                                                count = count,
-
-                                                colors = ListItemDefaults.segmentedColors(
-                                                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-                                                ),
-
-                                                onClick = {
-                                                    onClickEpisode(item.episode)
-                                                }
-                                            )
-                                        }
-                                    }
-                                }
+                                    itemCount = newEpisodesPager.itemCount,
+                                    getItem = { newEpisodesPager[it] },
+                                    onClickExpand = onClickNewEpisodes,
+                                    onClickEpisode = onClickEpisode
+                                )
                             }
 
                             if(locallyAvailablePager.itemCount > 0) item(
@@ -383,6 +290,73 @@ fun HomeRoute(
                     ),
                     icon = Icons.Rounded.Add.painter(),
                     label = stringResource(R.string.route_add_podcast)
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun EpisodeSection(
+    modifier: Modifier,
+    title: String,
+    itemCount: Int,
+    getItem: (index: Int) -> PodcastEpisodeBundle?,
+    onClickExpand: () -> Unit,
+    onClickEpisode: (episode: PodcastEpisodeModel) -> Unit
+) {
+    Section(
+        modifier = modifier,
+        title = title,
+        badge = {
+            Badge {
+                Text(
+                    text = itemCount.toString()
+                )
+            }
+        },
+        onClickExpand = onClickExpand
+    ) {
+        val backgroundColor = MaterialTheme.colorScheme.background
+
+        val count = itemCount.coerceAtMost(2)
+
+        Column(
+            Modifier
+                .padding(start = 16.dp, end = 16.dp)
+                .drawWithContent {
+                    drawContent()
+
+                    if(itemCount > 2) drawRect(
+                        Brush.verticalGradient(
+                            listOf(
+                                Color.Transparent,
+                                backgroundColor
+                            )
+                        )
+                    )
+                },
+            verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
+        ) {
+            repeat(count) {
+                val item = getItem(it) ?: return@repeat
+
+                PodcastEpisodeListItem(
+                    bundle = item,
+
+                    descriptionText = item.episode.podcastTitle,
+
+                    index = it,
+                    count = count,
+
+                    colors = ListItemDefaults.segmentedColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                    ),
+
+                    onClick = {
+                        onClickEpisode(item.episode)
+                    }
                 )
             }
         }

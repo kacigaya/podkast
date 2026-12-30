@@ -13,7 +13,7 @@ import io.ktor.http.takeFrom
 
 class Auth(
     val client: NextcloudGpodderClient
-) : ApiRoute(client) {
+) {
 
     /**
      * Start login process

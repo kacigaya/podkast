@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -51,10 +50,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
@@ -77,10 +73,12 @@ import app.podkast.ui.component.content.ContentSaveToListButton
 import app.podkast.ui.component.episode.PodcastEpisodeDownloadButton
 import app.podkast.ui.component.episode.PodcastEpisodeMarkAsPlayedButton
 import app.podkast.ui.component.episode.PodcastEpisodePlayButton
+import app.podkast.ui.component.layout.FloatingMediaPlayerSpacer
+import app.podkast.ui.component.podcast.Backdrop
+import app.podkast.ui.component.podcast.BackdropArtwork
+import app.podkast.ui.component.podcast.BackdropSize
 import app.podkast.ui.helper.formatEpisodePlayTime
 import app.podkast.ui.helper.formatPubDate
-import app.podkast.ui.player.FloatingMediaPlayerSpacer
-import dev.chrisbanes.haze.hazeEffect
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -96,7 +94,7 @@ fun PodcastEpisodeDetailView(
 
     val episode = bundle.episode
 
-    val BACKDROP_SIZE = 200.dp
+    val imageUrl = episode.imageUrl ?: parent?.imageUrl
 
     Scaffold(
         topBar = {
@@ -136,16 +134,9 @@ fun PodcastEpisodeDetailView(
         containerColor = backgroundColor
     ) { insets ->
         Box {
-            ShimmerAsyncImage(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(insets.calculateTopPadding() + BACKDROP_SIZE)
-                    .hazeEffect(),
-
-                model = episode.imageUrl ?: parent?.imageUrl,
-                contentDescription = null,
-
-                contentScale = ContentScale.Crop
+            Backdrop(
+                imageUrl = imageUrl,
+                height = insets.calculateTopPadding() + BackdropSize
             )
 
             Box(
@@ -153,40 +144,16 @@ fun PodcastEpisodeDetailView(
                     state = rememberScrollState()
                 )
             ) {
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .height(insets.calculateTopPadding() + BACKDROP_SIZE)
-                        .background(
-                            Brush.verticalGradient(
-                                listOf(
-                                    Color.Transparent,
-                                    backgroundColor
-                                )
-                            )
-                        )
-                ) {
-                    ShimmerAsyncImage(
-                        modifier = Modifier
-                            .align(Alignment.Center)
-                            .size(128.dp)
-                            .shadow(
-                                elevation = 8.dp,
-                                shape = RoundedCornerShape(16.dp),
-                                clip = true
-                            ),
-
-                        model = episode.imageUrl ?: parent?.imageUrl,
-                        contentDescription = null,
-
-                        contentScale = ContentScale.Crop
-                    )
-                }
+                BackdropArtwork(
+                    imageUrl = imageUrl,
+                    height = insets.calculateTopPadding() + BackdropSize,
+                    backgroundColor = backgroundColor
+                )
 
                 Column(
                     Modifier.padding(insets)
                 ) {
-                    Spacer(Modifier.height(BACKDROP_SIZE))
+                    Spacer(Modifier.height(BackdropSize))
 
                     Column(
                         Modifier.background(backgroundColor)

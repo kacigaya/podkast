@@ -1,81 +1,83 @@
-package app.podkast.api.sync.nextcloud_gpodder.route
+package app.podkast.api.sync.route
 
-import android.util.Log
-import app.podkast.api.sync.model.result.SubscriptionsGetChangesResult
+import app.podkast.api.sync.SyncClient
+import app.podkast.api.sync.model.EpisodeAction
+import app.podkast.api.sync.model.result.EpisodeActionsGetResult
 import app.podkast.api.sync.model.result.SyncResult
 import app.podkast.api.sync.model.result.UploadChangesResult
-import app.podkast.api.sync.nextcloud_gpodder.NextcloudGpodderClient
+import app.podkast.utils.json
 import io.ktor.client.call.body
 import io.ktor.client.request.get
 import io.ktor.client.request.parameter
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
-import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import io.ktor.http.path
 import io.ktor.http.takeFrom
+import kotlinx.serialization.json.encodeToJsonElement
 
-class Subscriptions(
-    val client: NextcloudGpodderClient
-) : ApiRoute(client) {
+/**
+ * @param aggregated Only return latest actions, null if the server has no such parameter
+ */
+class EpisodeActions(
+    private val client: SyncClient,
+    private val uploadPath: Array<String>,
+    private val getPath: Array<String>,
+    private val aggregated: Boolean? = null
+) {
 
     /**
-     * Upload subscription changes
+     * Upload episode actions
      *
-     * @param add List of subscription URLs to add
-     * @param remove List of subscription URLs to remove
+     * @param actions List of episode actions
      * @return whether update was successful
      */
-    suspend fun uploadChanges(
-        add: List<String>,
-        remove: List<String>
+    suspend fun upload(
+        actions: List<EpisodeAction>
     ): SyncResult.Success<UploadChangesResult> {
         val response = client.httpClient.post {
             url {
                 takeFrom(client.baseUrl)
-                path("index.php", "apps", "gpoddersync", "subscription_change", "create")
+                path(*uploadPath)
             }
 
             contentType(ContentType.Application.Json)
 
             setBody(
-                mapOf(
-                    "add" to add,
-                    "remove" to remove
-                )
+                json.encodeToJsonElement(actions)
             )
         }
 
         return client.parseResponse(
             response = response
         ) {
-            Log.d("Body", response.bodyAsText())
             response.body<UploadChangesResult>()
         }
     }
 
     /**
-     * Get subscription changes
+     * Get episode actions
      *
      * @param since UNIX timestamp (seconds)
      */
-    suspend fun getChanges(
+    suspend fun get(
         since: Long
-    ): SyncResult.Success<SubscriptionsGetChangesResult> {
+    ): SyncResult.Success<EpisodeActionsGetResult> {
         val response = client.httpClient.get {
             url {
                 takeFrom(client.baseUrl)
-                path("index.php", "apps", "gpoddersync", "subscriptions")
+                path(*getPath)
             }
 
             parameter("since", since)
+            parameter("aggregated", aggregated)
         }
 
         return client.parseResponse(
             response = response
         ) {
-            response.body<SubscriptionsGetChangesResult>()
+            response.body<EpisodeActionsGetResult>()
         }
     }
 

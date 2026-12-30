@@ -10,7 +10,7 @@ import io.ktor.client.request.get
 
 class Search(
     val client: ApplePodcastClient
-) : ApiRoute(client) {
+) {
 
     suspend fun search(
         query: String,

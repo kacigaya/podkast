@@ -11,7 +11,7 @@ import io.ktor.http.takeFrom
 
 class Auth(
     val client: GpodderClient
-) : ApiRoute(client) {
+) {
 
     /**
      * Login to gpodder.net

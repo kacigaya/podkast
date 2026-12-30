@@ -4,13 +4,6 @@ import android.content.Context
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toArgb
 import app.podkast.api.db.AppDatabase
-import coil3.Bitmap
-import coil3.ImageLoader
-import coil3.request.ErrorResult
-import coil3.request.ImageRequest
-import coil3.request.SuccessResult
-import coil3.request.allowHardware
-import coil3.toBitmap
 import com.materialkolor.ktx.themeColorOrNull
 
 class FixSeedColorsWork(
@@ -22,7 +15,7 @@ class FixSeedColorsWork(
         val podcasts = db.podcasts().allSync()
 
         for(podcast in podcasts) {
-            val image = loadBitmap(podcast.imageUrl)
+            val image = loadBitmap(context, podcast.imageUrl)
 
             val color = image?.asImageBitmap()?.themeColorOrNull()
             podcast.imageSeedColor = color?.toArgb() ?: 0
@@ -36,26 +29,6 @@ class FixSeedColorsWork(
                 db.podcastEpisodes().update(it.episode)
             }
         }
-    }
-
-    suspend fun loadBitmap(imageUrl: String): Bitmap? {
-        val loader = ImageLoader(context)
-
-        val request = ImageRequest.Builder(context)
-            .data(imageUrl)
-            .allowHardware(false)
-            .build()
-
-        val result = loader.execute(request)
-        if(result is ErrorResult) {
-            result.throwable.printStackTrace()
-            return null
-        } else if(result is SuccessResult) {
-            val bitmap = result.image.toBitmap()
-            return bitmap
-        }
-
-        return null
     }
 
 }

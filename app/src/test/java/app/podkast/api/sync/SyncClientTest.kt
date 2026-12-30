@@ -7,6 +7,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -74,6 +75,7 @@ class SyncClientTest {
 
     @Test
     fun nextcloudRequests() = runBlocking {
+        nextcloud.subscriptions.upload(listOf("a"))
         nextcloud.subscriptions.uploadChanges(add = listOf("a"), remove = listOf("b"))
         assertEquals(listOf("a"), nextcloud.subscriptions.getChanges(5L).result.add)
         nextcloud.episodeActions.upload(listOf())
@@ -81,6 +83,7 @@ class SyncClientTest {
 
         assertEquals(
             listOf(
+                """POST /index.php/apps/gpoddersync/subscription_change/create {"add":["a"],"remove":[]}""",
                 """POST /index.php/apps/gpoddersync/subscription_change/create {"add":["a"],"remove":["b"]}""",
                 "GET /index.php/apps/gpoddersync/subscriptions?since=5",
                 "POST /index.php/apps/gpoddersync/episode_action/create []",
@@ -88,6 +91,13 @@ class SyncClientTest {
             ),
             requests
         )
+    }
+
+    @Test
+    fun onlyGpodderLogsInAgain() = runBlocking {
+        assertTrue(gpodder.relogin() is SyncResult.Success)
+        assertTrue(nextcloud.relogin() is SyncResult.NotSupported)
+        assertEquals(listOf("POST /api/2/auth/ann/login.json"), requests)
     }
 
     @Test

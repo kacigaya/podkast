@@ -10,12 +10,6 @@ import app.podkast.background.notification.DebugUpdateNotification
 import app.podkast.background.notification.NewPodcastEpisodeNotification
 import app.podkast.manager.DownloadManager
 import coil3.Bitmap
-import coil3.ImageLoader
-import coil3.request.ErrorResult
-import coil3.request.ImageRequest
-import coil3.request.SuccessResult
-import coil3.request.allowHardware
-import coil3.toBitmap
 import com.prof18.rssparser.model.RssChannel
 import kotlinx.coroutines.flow.first
 
@@ -128,29 +122,10 @@ class PodcastUpdateWork(
     }
 
     suspend fun loadBitmap(rssChannel: RssChannel): Bitmap? {
-        if(rssChannel.image?.url == null) return null
+        val url = rssChannel.image?.url ?: return null
 
-        if(imageBitmapMap.contains(rssChannel.image!!.url))
-            return imageBitmapMap[rssChannel.image!!.url]
-
-        val loader = ImageLoader(context)
-
-        val request = ImageRequest.Builder(context)
-            .data(rssChannel.image!!.url)
-            .allowHardware(false)
-            .build()
-
-        val result = loader.execute(request)
-        if(result is ErrorResult) {
-            result.throwable.printStackTrace()
-            return null
-        } else if(result is SuccessResult) {
-            val bitmap = result.image.toBitmap()
-            imageBitmapMap[rssChannel.image!!.url!!] = bitmap
-            return bitmap
-        }
-
-        return null
+        return imageBitmapMap[url]
+            ?: loadBitmap(context, url)?.also { imageBitmapMap[url] = it }
     }
 
 }

@@ -1,33 +1,22 @@
 package app.podkast.ui.list
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -35,24 +24,20 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
 import app.kit.ui.ConfirmDialog
-import app.kit.ui.StatusMessage
 import app.podkast.R
 import app.podkast.api.db.model.episode.PodcastEpisodeModel
-import app.podkast.ui.component.button.BackButton
 import app.podkast.ui.component.button.BubbleButton
-import app.podkast.ui.component.common.PodkastSnackbarHost
+import app.podkast.ui.component.common.BackScaffold
+import app.podkast.ui.component.common.PagedList
 import app.podkast.ui.component.common.swipeable.SwipeableItem
 import app.podkast.ui.component.common.swipeable.SwipeableItemActionResult
 import app.podkast.ui.component.common.swipeable.SwipeableItemActions
 import app.podkast.ui.component.layout.painter
-import app.podkast.ui.component.layout.statusShape
 import app.podkast.ui.helper.LocalDatabase
-import app.podkast.ui.helper.PagerScaffold
-import app.podkast.ui.player.FloatingMediaPlayerSpacer
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ListRoute(
     listId: Int,
@@ -72,8 +57,6 @@ fun ListRoute(
 
     val systemList = list.value?.systemList()
 
-    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
-
     val reorderableLazyGridState = rememberReorderableLazyListState(
         vm.lazyListState
     ) { from, to ->
@@ -82,132 +65,101 @@ fun ListRoute(
 
     val snackbarHostState = remember { SnackbarHostState() }
 
-    Scaffold(
-        Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        snackbarHost = {
-            PodkastSnackbarHost(snackbarHostState)
-        },
-        topBar = {
-            CenterAlignedTopAppBar(
-                scrollBehavior = scrollBehavior,
-                navigationIcon = {
-                    BackButton { onBack() }
-                },
-                title = {
-                    Text(
-                        text = systemList?.label?.let { stringResource(it) }
-                            ?: list.value?.name ?: "",
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                },
-                actions = {
-                    if(list.value?.isSystemList == false) {
-                        BubbleButton(
-                            icon = Icons.Rounded.Edit,
-                            contentDescription = stringResource(R.string.common_action_edit)
-                        ) {
-                            vm.listEditBottomSheetState.show(listId)
-                        }
-
-                        BubbleButton(
-                            icon = Icons.Rounded.Delete,
-                            contentDescription = stringResource(R.string.common_action_delete)
-                        ) {
-                            vm.showDeleteDialog.value = true
-                        }
-                    }
-                }
+    BackScaffold(
+        title = {
+            Text(
+                text = systemList?.label?.let { stringResource(it) }
+                    ?: list.value?.name ?: "",
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
+        },
+        onBack = onBack,
+        snackbarHostState = snackbarHostState,
+        actions = {
+            if(list.value?.isSystemList == false) {
+                BubbleButton(
+                    icon = Icons.Rounded.Edit,
+                    contentDescription = stringResource(R.string.common_action_edit)
+                ) {
+                    vm.listEditBottomSheetState.show(listId)
+                }
+
+                BubbleButton(
+                    icon = Icons.Rounded.Delete,
+                    contentDescription = stringResource(R.string.common_action_delete)
+                ) {
+                    vm.showDeleteDialog.value = true
+                }
+            }
         }
     ) { inset ->
-        PagerScaffold(
-            items,
-            isEmpty = {
-                StatusMessage(
-                    modifier = Modifier.padding(inset).fillMaxSize(),
-                    title = stringResource(R.string.route_list_empty_title),
-                    body = stringResource(R.string.route_list_empty_text),
-                    icon = Icons.AutoMirrored.Rounded.PlaylistAdd.painter(),
-                    iconShape = statusShape,
-                    animateIcon = true
-                )
-            }
+        PagedList(
+            pager = items,
+            state = vm.lazyListState,
+            inset = inset,
+            emptyTitle = R.string.route_list_empty_title,
+            emptyText = R.string.route_list_empty_text,
+            emptyIcon = Icons.AutoMirrored.Rounded.PlaylistAdd
         ) {
-            LazyColumn(
-                state = when(items.itemCount) {
-                    0 -> LazyListState()
-                    else -> vm.lazyListState
-                },
-                modifier = Modifier
-                    .padding(inset)
-                    .fillMaxSize(),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
-            ) {
-                item {
-                    if(systemList == null) {
-                        if((list.value?.description ?: "").isNotBlank()) Column {
-                            Text(
-                                text = list.value?.description ?: ""
-                            )
-
-                            Spacer(Modifier.height(16.dp))
-                        }
-                    }
-                }
-
-                items(
-                    count = items.itemCount,
-                    key = items.itemKey { it.listItem.id }
-                ) { index ->
-                    val item = items[index] ?: return@items
-
-                    ReorderableItem(
-                        state = reorderableLazyGridState,
-                        key = item.listItem.id
-                    ) {
-                        val elementDeleted = stringResource(R.string.snackbar_element_deleted)
-
-                        SwipeableItem(
-                            scope = scope,
-                            snackbarHostState = snackbarHostState,
-
-                            modifier = Modifier
-                                .animateItem()
-                                .longPressDraggableHandle(),
-                            endAction = SwipeableItemActions.DeleteAction {
-                                vm.delete(item)
-
-                                SwipeableItemActionResult(
-                                    isDismissed = true,
-                                    message = elementDeleted,
-                                    onUndo = {
-                                        vm.restore(item)
-                                    }
-                                )
-                            },
-                            content = {
-                                ListItemListItem(
-                                    listItem = item,
-
-                                    index = index,
-                                    count = items.itemCount,
-
-                                    colors = ListItemDefaults.segmentedColors(
-                                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-                                    ),
-
-                                    onClickPodcast = onClickPodcast,
-                                    onClickEpisode = onClickEpisode
-                                )
-                            },
+            item {
+                if(systemList == null) {
+                    if((list.value?.description ?: "").isNotBlank()) Column {
+                        Text(
+                            text = list.value?.description ?: ""
                         )
+
+                        Spacer(Modifier.height(16.dp))
                     }
                 }
+            }
 
-                item {
-                    FloatingMediaPlayerSpacer()
+            items(
+                count = items.itemCount,
+                key = items.itemKey { it.listItem.id }
+            ) { index ->
+                val item = items[index] ?: return@items
+
+                ReorderableItem(
+                    state = reorderableLazyGridState,
+                    key = item.listItem.id
+                ) {
+                    val elementDeleted = stringResource(R.string.snackbar_element_deleted)
+
+                    SwipeableItem(
+                        scope = scope,
+                        snackbarHostState = snackbarHostState,
+
+                        modifier = Modifier
+                            .animateItem()
+                            .longPressDraggableHandle(),
+                        endAction = SwipeableItemActions.DeleteAction {
+                            vm.delete(item)
+
+                            SwipeableItemActionResult(
+                                isDismissed = true,
+                                message = elementDeleted,
+                                onUndo = {
+                                    vm.restore(item)
+                                }
+                            )
+                        },
+                        content = {
+                            ListItemListItem(
+                                listItem = item,
+
+                                index = index,
+                                count = items.itemCount,
+
+                                colors = ListItemDefaults.segmentedColors(
+                                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                                ),
+
+                                onClickPodcast = onClickPodcast,
+                                onClickEpisode = onClickEpisode
+                            )
+                        },
+                    )
                 }
             }
         }

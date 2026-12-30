@@ -106,5 +106,6 @@ jobs:
           name: smoke
           path: |
             smoke.png
+            smoke.log
             app/build/outputs/apk/release/*.apk
           if-no-files-found: warn

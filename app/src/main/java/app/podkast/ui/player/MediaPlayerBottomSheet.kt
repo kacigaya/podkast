@@ -12,12 +12,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
@@ -36,19 +34,15 @@ import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.Replay10
 import androidx.compose.material.icons.rounded.Replay30
 import androidx.compose.material.icons.rounded.Replay5
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.IconButtonDefaults.IconButtonWidthOption
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Slider
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -165,57 +159,17 @@ fun MediaPlayerBottomSheet(
                         targetState = vm.mediaSourceType
                     ) {
                         when(it) {
-                            is SourceTypeState.Downloaded -> {
-                                Surface(
-                                    shape = CircleShape,
-                                    color = MaterialTheme.colorScheme.primaryContainer,
-                                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                                ) {
-                                    Row(
-                                        Modifier.padding(8.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Icon(
-                                            modifier = Modifier.size(12.dp),
-                                            imageVector = Icons.Rounded.Download,
-                                            contentDescription = stringResource(R.string.common_downloaded)
-                                        )
+                            is SourceTypeState.Downloaded -> SourceLabel(
+                                icon = Icons.Rounded.Download,
+                                iconLabel = R.string.common_downloaded,
+                                label = R.string.common_downloaded
+                            )
 
-                                        Spacer(Modifier.width(8.dp))
-
-                                        Text(
-                                            text = stringResource(R.string.common_downloaded),
-                                            style = MaterialTheme.typography.labelMedium
-                                        )
-                                    }
-                                }
-                            }
-
-                            is SourceTypeState.Streaming -> {
-                                Surface(
-                                    shape = CircleShape,
-                                    color = MaterialTheme.colorScheme.primaryContainer,
-                                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                                ) {
-                                    Row(
-                                        Modifier.padding(8.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Icon(
-                                            modifier = Modifier.size(12.dp),
-                                            imageVector = Icons.Rounded.Podcasts,
-                                            contentDescription = stringResource(R.string.common_info)
-                                        )
-
-                                        Spacer(Modifier.width(8.dp))
-
-                                        Text(
-                                            text = stringResource(R.string.common_streaming),
-                                            style = MaterialTheme.typography.labelMedium
-                                        )
-                                    }
-                                }
-                            }
+                            is SourceTypeState.Streaming -> SourceLabel(
+                                icon = Icons.Rounded.Podcasts,
+                                iconLabel = R.string.common_info,
+                                label = R.string.common_streaming
+                            )
                         }
                     }
 
@@ -335,28 +289,16 @@ fun MediaPlayerBottomSheet(
                                 Modifier.padding(horizontal = 8.dp),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
-                                FilledTonalIconButton(
-                                    modifier = Modifier
-                                        .size(IconButtonDefaults.largeContainerSize()),
-                                    shapes = IconButtonDefaults.shapes(
-                                        shape = IconButtonDefaults.largeSquareShape,
-                                        pressedShape = IconButtonDefaults.largePressedShape
-                                    ),
-                                    onClick = {
-                                        vm.seekBack()
-                                    }
-                                ) {
-                                    Icon(
-                                        imageVector = when(vm.seekBackIncrement) {
-                                            5000L -> Icons.Rounded.Replay5
-                                            10000L -> Icons.Rounded.Replay10
-                                            30000L -> Icons.Rounded.Replay30
-                                            else -> Icons.Rounded.Replay
-                                        },
-                                        contentDescription = stringResource(R.string.common_action_seek_back),
-                                        modifier = Modifier.size(IconButtonDefaults.largeIconSize),
-                                    )
-                                }
+                                SeekButton(
+                                    icon = when(vm.seekBackIncrement) {
+                                        5000L -> Icons.Rounded.Replay5
+                                        10000L -> Icons.Rounded.Replay10
+                                        30000L -> Icons.Rounded.Replay30
+                                        else -> Icons.Rounded.Replay
+                                    },
+                                    label = R.string.common_action_seek_back,
+                                    onClick = { vm.seekBack() }
+                                )
 
                                 val targetSizeWidth by animateDpAsState(
                                     targetValue = if(vm.isPlaying) {
@@ -402,28 +344,16 @@ fun MediaPlayerBottomSheet(
                                     }
                                 }
 
-                                FilledTonalIconButton(
-                                    modifier = Modifier
-                                        .size(IconButtonDefaults.largeContainerSize()),
-                                    shapes = IconButtonDefaults.shapes(
-                                        shape = IconButtonDefaults.largeSquareShape,
-                                        pressedShape = IconButtonDefaults.largePressedShape
-                                    ),
-                                    onClick = {
-                                        vm.seekForward()
-                                    }
-                                ) {
-                                    Icon(
-                                        imageVector = when(vm.seekForwardIncrement) {
-                                            5000L -> Icons.Rounded.Forward5
-                                            10000L -> Icons.Rounded.Forward10
-                                            30000L -> Icons.Rounded.Forward30
-                                            else -> Icons.Rounded.Forward
-                                        },
-                                        contentDescription = stringResource(R.string.common_action_seek_forward),
-                                        modifier = Modifier.size(IconButtonDefaults.largeIconSize),
-                                    )
-                                }
+                                SeekButton(
+                                    icon = when(vm.seekForwardIncrement) {
+                                        5000L -> Icons.Rounded.Forward5
+                                        10000L -> Icons.Rounded.Forward10
+                                        30000L -> Icons.Rounded.Forward30
+                                        else -> Icons.Rounded.Forward
+                                    },
+                                    label = R.string.common_action_seek_forward,
+                                    onClick = { vm.seekForward() }
+                                )
                             }
                         }
                     }
@@ -436,115 +366,32 @@ fun MediaPlayerBottomSheet(
                         .fillMaxWidth(),
                     horizontalArrangement = Arrangement.Center
                 ) {
-                    val size = ButtonDefaults.ExtraSmallContainerHeight
-                    val colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceDim,
-                        contentColor = MaterialTheme.colorScheme.onSurface
-                    )
-
                     AnimatedContent(sleepTimerState.value) { sleepTimerState ->
-                        Button(
-                            modifier = Modifier
-                                .heightIn(size)
-                                .padding(4.dp),
-                            contentPadding = ButtonDefaults.contentPaddingFor(size),
-                            shapes = ButtonDefaults.shapesFor(size),
-                            colors = when(sleepTimerState) {
-                                null -> colors
-                                else -> ButtonDefaults.buttonColors()
-                            },
+                        PlayerOption(
+                            icon = Icons.Filled.Bedtime,
+                            label = R.string.common_sleep_timer,
+                            value = sleepTimerState?.let { stringResource(R.string.template_min, it) },
                             onClick = { showSleepTimerBottomSheet = true }
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    Icons.Filled.Bedtime,
-                                    contentDescription = stringResource(R.string.common_sleep_timer),
-                                    modifier = Modifier.size(ButtonDefaults.iconSizeFor(size)),
-                                )
-
-                                Spacer(Modifier.size(ButtonDefaults.iconSpacingFor(size)))
-
-                                Text(
-                                    text = when(sleepTimerState) {
-                                        null -> stringResource(R.string.common_sleep_timer)
-                                        else -> stringResource(
-                                            R.string.template_min,
-                                            sleepTimerState
-                                        )
-                                    },
-                                    style = ButtonDefaults.textStyleFor(size)
-                                )
-                            }
-                        }
+                        )
                     }
 
                     AnimatedContent(vm.speed) { speed ->
-                        Button(
-                            modifier = Modifier
-                                .heightIn(size)
-                                .padding(4.dp),
-                            contentPadding = ButtonDefaults.contentPaddingFor(size),
-                            shapes = ButtonDefaults.shapesFor(size),
-                            colors = when(speed) {
-                                1f -> colors
-                                else -> ButtonDefaults.buttonColors()
+                        PlayerOption(
+                            icon = Icons.Filled.Speed,
+                            label = R.string.common_playback_speed,
+                            value = when(speed) {
+                                1f -> null
+                                else -> String.format(Locale.getDefault(), "%.2f", speed) + "x"
                             },
                             onClick = { showSpeedBottomSheet = true }
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    Icons.Filled.Speed,
-                                    contentDescription = stringResource(R.string.common_playback_speed),
-                                    modifier = Modifier.size(ButtonDefaults.iconSizeFor(size)),
-                                )
-
-                                Spacer(Modifier.size(ButtonDefaults.iconSpacingFor(size)))
-
-                                Text(
-                                    text = when(speed) {
-                                        1f -> stringResource(R.string.common_playback_speed)
-                                        else -> String.format(
-                                            Locale.getDefault(),
-                                            "%.2f",
-                                            speed
-                                        ) + "x"
-                                    },
-                                    style = ButtonDefaults.textStyleFor(size)
-                                )
-                            }
-                        }
+                        )
                     }
 
-                    if(vm.queue.isNotEmpty()) Button(
-                        modifier = Modifier
-                            .heightIn(size)
-                            .padding(4.dp),
-                        contentPadding = ButtonDefaults.contentPaddingFor(size),
-                        shapes = ButtonDefaults.shapesFor(size),
-                        colors = colors,
+                    if(vm.queue.isNotEmpty()) PlayerOption(
+                        icon = Icons.AutoMirrored.Rounded.QueueMusic,
+                        label = R.string.common_queue,
                         onClick = { showQueueBottomSheet = true }
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                Icons.AutoMirrored.Rounded.QueueMusic,
-                                contentDescription = stringResource(R.string.common_queue),
-                                modifier = Modifier.size(ButtonDefaults.iconSizeFor(size)),
-                            )
-
-                            Spacer(Modifier.size(ButtonDefaults.iconSpacingFor(size)))
-
-                            Text(
-                                text = stringResource(R.string.common_queue),
-                                style = ButtonDefaults.textStyleFor(size)
-                            )
-                        }
-                    }
+                    )
                 }
             }
         }

@@ -11,7 +11,7 @@ import io.ktor.http.takeFrom
 
 class Device(
     val client: GpodderClient
-) : ApiRoute(client) {
+) {
 
     /**
      * Update device
@@ -21,7 +21,7 @@ class Device(
      */
     suspend fun update(
         deviceType: String = "mobile"
-    ): SyncResult.Success<Any> {
+    ): SyncResult.Success<Unit> {
         val response = client.httpClient.post {
             url {
                 takeFrom(client.baseUrl)
@@ -40,7 +40,7 @@ class Device(
 
         return client.parseResponse(
             response = response
-        )
+        ) { }
     }
 
 }

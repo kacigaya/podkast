@@ -10,7 +10,7 @@ import io.ktor.client.request.get
 
 class TopPodcasts(
     val client: ApplePodcastClient
-) : ApiRoute(client) {
+) {
 
     suspend fun load(
         countryCode: String,

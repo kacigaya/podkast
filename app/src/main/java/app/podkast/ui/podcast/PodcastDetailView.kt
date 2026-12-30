@@ -10,24 +10,18 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkHorizontally
-import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.filled.Info
@@ -67,17 +61,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.paging.compose.collectAsLazyPagingItems
 import app.kit.ui.ConfirmDialog
@@ -90,19 +78,20 @@ import app.podkast.api.db.model.podcast.PodcastModel
 import app.podkast.ui.component.button.BackButton
 import app.podkast.ui.component.button.BubbleButton
 import app.podkast.ui.component.button.ButtonLabelWithIconInset
-import app.podkast.ui.component.common.ExpandableText
 import app.podkast.ui.component.common.PodkastSnackbarHost
-import app.podkast.ui.component.common.ShimmerAsyncImage
 import app.podkast.ui.component.content.ContentFavoriteButton
 import app.podkast.ui.component.content.ContentSaveToListButton
+import app.podkast.ui.component.layout.FloatingMediaPlayerSpacer
 import app.podkast.ui.component.layout.LocalFloatingMediaPlayerHeight
 import app.podkast.ui.component.layout.painter
+import app.podkast.ui.component.podcast.Backdrop
+import app.podkast.ui.component.podcast.BackdropSize
+import app.podkast.ui.component.podcast.podcastHeader
+import app.podkast.ui.component.podcast.podcastInfo
 import app.podkast.ui.helper.LocalDatabase
 import app.podkast.ui.player.FloatingMediaPlayerBreakpoint
-import app.podkast.ui.player.FloatingMediaPlayerSpacer
 import coil3.compose.AsyncImagePainter
 import com.materialkolor.ktx.harmonizeWithPrimary
-import dev.chrisbanes.haze.hazeEffect
 import kotlinx.coroutines.launch
 
 enum class Destinations(
@@ -136,8 +125,6 @@ fun PodcastDetailView(
     val isSubscribed = subscription.value != null
     val enableNotifications = subscription.value?.enableNotifications == true
     val enableAutoDownload = subscription.value?.enableAutoDownload == true
-
-    val BACKDROP_SIZE = 200.dp
 
     val isAtTop by remember {
         derivedStateOf { vm.lazyListState.firstVisibleItemIndex == 0 }
@@ -216,16 +203,9 @@ fun PodcastDetailView(
             ) { inset ->
                 Box {
                     if(isAtTop) {
-                        ShimmerAsyncImage(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(inset.calculateTopPadding() + BACKDROP_SIZE)
-                                .hazeEffect(),
-
-                            model = podcast.imageUrl,
-                            contentDescription = null,
-
-                            contentScale = ContentScale.Crop
+                        Backdrop(
+                            imageUrl = podcast.imageUrl,
+                            height = inset.calculateTopPadding() + BackdropSize
                         )
                     }
 
@@ -235,90 +215,18 @@ fun PodcastDetailView(
                         else
                             rememberLazyListState()
                     ) {
-                        item(
-                            key = "BACKDROP"
-                        ) {
-                            Box(
-                                Modifier
-                                    .fillMaxWidth()
-                                    .height(inset.calculateTopPadding() + BACKDROP_SIZE)
-                                    .background(
-                                        Brush.verticalGradient(
-                                            listOf(
-                                                Color.Transparent,
-                                                MaterialTheme.colorScheme.surfaceContainer
-                                            )
-                                        )
-                                    )
-                            ) {
-                                ShimmerAsyncImage(
-                                    modifier = Modifier
-                                        .align(Alignment.Center)
-                                        .size(128.dp)
-                                        .shadow(
-                                            elevation = 8.dp,
-                                            shape = RoundedCornerShape(16.dp),
-                                            clip = true
-                                        ),
-
-                                    model = podcast.imageUrl,
-                                    contentDescription = null,
-
-                                    onState = {
-                                        // attempt to recalculate image seed color when = 0
-                                        if(podcast.imageSeedColor != 0) return@ShimmerAsyncImage
-
-                                        if(it is AsyncImagePainter.State.Success) {
-                                            vm.updateImageSeedColor(activity, it.result.image)
-                                        }
-                                    },
-
-                                    contentScale = ContentScale.Crop
-                                )
-                            }
-                        }
-
-                        item(
-                            key = "HEADING"
-                        ) {
-                            Surface(
-                                modifier = Modifier.fillMaxWidth(),
-                                color = MaterialTheme.colorScheme.surfaceContainer
-                            ) {
-                                Column {
-                                    Spacer(Modifier.height(16.dp))
-
-                                    SelectionContainer(
-                                        Modifier
-                                            .padding(start = 16.dp, end = 16.dp)
-                                    ) {
-                                        Column {
-                                            ExpandableText(
-                                                text = podcast.fetchTitle(),
-                                                autoSize = TextAutoSize.StepBased(
-                                                    minFontSize = 24.sp,
-                                                    maxFontSize = 40.sp
-                                                ),
-                                                minAutoSize = 24.sp,
-                                                maxLines = 3,
-                                                style = MaterialTheme.typography.displayMediumEmphasized.copy(
-                                                    lineHeight = TextUnit.Unspecified
-                                                )
-                                            )
-
-                                            Spacer(Modifier.height(4.dp))
-
-                                            Text(
-                                                text = podcast.author,
-                                                style = MaterialTheme.typography.labelLarge
-                                            )
-                                        }
-                                    }
-
-                                    Spacer(Modifier.height(16.dp))
+                        podcastHeader(
+                            imageUrl = podcast.imageUrl,
+                            title = podcast.fetchTitle(),
+                            author = podcast.author,
+                            backdropHeight = inset.calculateTopPadding() + BackdropSize,
+                            onImageState = {
+                                // attempt to recalculate image seed color when = 0
+                                if(podcast.imageSeedColor == 0 && it is AsyncImagePainter.State.Success) {
+                                    vm.updateImageSeedColor(activity, it.result.image)
                                 }
                             }
-                        }
+                        )
 
                         item(
                             key = "BUTTON_ROW"
@@ -369,63 +277,23 @@ fun PodcastDetailView(
                                         exit = fadeOut() + shrinkHorizontally()
                                     ) {
                                         Row {
-                                            FilledIconToggleButton(
+                                            SubscriptionToggle(
                                                 checked = enableNotifications,
-                                                onCheckedChange = {
-                                                    when(enableNotifications) {
-                                                        true -> vm.disableNotifications()
-                                                        false -> vm.enableNotifications()
-                                                    }
-                                                },
+                                                onToggle = { if(enableNotifications) vm.disableNotifications() else vm.enableNotifications() },
+                                                checkedIcon = Icons.Rounded.NotificationsActive,
+                                                uncheckedIcon = Icons.Rounded.NotificationsNone,
+                                                checkedLabel = R.string.common_downloading,
+                                                uncheckedLabel = R.string.common_action_download
+                                            )
 
-                                                colors = IconButtonDefaults.filledIconToggleButtonColors(
-                                                    containerColor = MaterialTheme.colorScheme.surface,
-                                                    checkedContainerColor = MaterialTheme.colorScheme.primary,
-                                                    checkedContentColor = MaterialTheme.colorScheme.onPrimary
-                                                )
-                                            ) {
-                                                AnimatedContent(enableNotifications) { isEnabled ->
-                                                    Icon(
-                                                        imageVector = when(isEnabled) {
-                                                            true -> Icons.Rounded.NotificationsActive
-                                                            false -> Icons.Rounded.NotificationsNone
-                                                        },
-                                                        contentDescription = when(isEnabled) {
-                                                            true -> stringResource(R.string.common_downloading)
-                                                            false -> stringResource(R.string.common_action_download)
-                                                        }
-                                                    )
-                                                }
-                                            }
-
-                                            FilledIconToggleButton(
+                                            SubscriptionToggle(
                                                 checked = enableAutoDownload,
-                                                onCheckedChange = {
-                                                    when(enableAutoDownload) {
-                                                        true -> vm.disableAutoDownload()
-                                                        false -> vm.enableAutoDownload()
-                                                    }
-                                                },
-
-                                                colors = IconButtonDefaults.filledIconToggleButtonColors(
-                                                    containerColor = MaterialTheme.colorScheme.surface,
-                                                    checkedContainerColor = MaterialTheme.colorScheme.primary,
-                                                    checkedContentColor = MaterialTheme.colorScheme.onPrimary
-                                                )
-                                            ) {
-                                                AnimatedContent(enableAutoDownload) { isEnabled ->
-                                                    Icon(
-                                                        imageVector = when(isEnabled) {
-                                                            true -> Icons.Rounded.FileDownloadOff
-                                                            false -> Icons.Rounded.FileDownload
-                                                        },
-                                                        contentDescription = when(isEnabled) {
-                                                            true -> stringResource(R.string.common_action_disable_auto_download)
-                                                            false -> stringResource(R.string.common_action_enable_auto_download)
-                                                        }
-                                                    )
-                                                }
-                                            }
+                                                onToggle = { if(enableAutoDownload) vm.disableAutoDownload() else vm.enableAutoDownload() },
+                                                checkedIcon = Icons.Rounded.FileDownloadOff,
+                                                uncheckedIcon = Icons.Rounded.FileDownload,
+                                                checkedLabel = R.string.common_action_disable_auto_download,
+                                                uncheckedLabel = R.string.common_action_enable_auto_download
+                                            )
                                         }
                                     }
 
@@ -516,8 +384,12 @@ fun PodcastDetailView(
                         }
 
                         if(vm.selectedDestination == Destinations.INFO) {
-                            podcastDetailViewInfoDestination(
-                                podcast = podcast
+                            podcastInfo(
+                                description = podcast.description,
+                                link = podcast.link,
+                                feedUrl = podcast.origin,
+                                languageCode = podcast.languageCode,
+                                fileSize = podcast.fileSize
                             )
                         } else if(vm.selectedDestination == Destinations.EPISODES) {
                             podcastDetailViewEpisodesDestination(
@@ -557,4 +429,32 @@ fun PodcastDetailView(
         },
         onDismiss = { vm.showDeleteDialog.value = false }
     )
+}
+
+@Composable
+private fun SubscriptionToggle(
+    checked: Boolean,
+    onToggle: () -> Unit,
+    checkedIcon: ImageVector,
+    uncheckedIcon: ImageVector,
+    @StringRes checkedLabel: Int,
+    @StringRes uncheckedLabel: Int
+) {
+    FilledIconToggleButton(
+        checked = checked,
+        onCheckedChange = { onToggle() },
+
+        colors = IconButtonDefaults.filledIconToggleButtonColors(
+            containerColor = MaterialTheme.colorScheme.surface,
+            checkedContainerColor = MaterialTheme.colorScheme.primary,
+            checkedContentColor = MaterialTheme.colorScheme.onPrimary
+        )
+    ) {
+        AnimatedContent(checked) {
+            Icon(
+                imageVector = if(it) checkedIcon else uncheckedIcon,
+                contentDescription = stringResource(if(it) checkedLabel else uncheckedLabel)
+            )
+        }
+    }
 }

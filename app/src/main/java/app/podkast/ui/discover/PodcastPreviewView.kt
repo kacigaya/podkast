@@ -1,27 +1,15 @@
 package app.podkast.ui.discover
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.FormatColorReset
-import androidx.compose.material.icons.rounded.Language
-import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.NewReleases
-import androidx.compose.material.icons.rounded.RssFeed
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FloatingActionButtonDefaults
@@ -38,39 +26,26 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.fromHtml
-import androidx.compose.ui.unit.TextUnit
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import app.kit.ui.ConfirmDialog
 import app.kit.ui.LoadingPane
 import app.kit.ui.StatusMessage
-import app.kit.ui.openLink
 import app.podkast.R
 import app.podkast.api.db.model.podcast.PodcastModel
 import app.podkast.api.model.PodcastPreviewModel
 import app.podkast.ui.component.button.BackButton
-import app.podkast.ui.component.common.DetailsList
-import app.podkast.ui.component.common.DetailsListItemModel
-import app.podkast.ui.component.common.ExpandableText
-import app.podkast.ui.component.common.ShimmerAsyncImage
 import app.podkast.ui.component.layout.DoneMessage
 import app.podkast.ui.component.layout.painter
 import app.podkast.ui.component.layout.statusShape
+import app.podkast.ui.component.podcast.Backdrop
+import app.podkast.ui.component.podcast.BackdropSize
+import app.podkast.ui.component.podcast.podcastHeader
+import app.podkast.ui.component.podcast.podcastInfo
 import app.podkast.ui.helper.LocalDatabase
 import coil3.compose.AsyncImagePainter
 import com.materialkolor.DynamicMaterialExpressiveTheme
-import dev.chrisbanes.haze.hazeEffect
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -84,8 +59,6 @@ fun PodcastPreviewView(
     val vm = remember { PodcastPreviewViewModel(db, podcast) }
 
     val expandedFab by remember { derivedStateOf { vm.listState.firstVisibleItemScrollOffset < 100 } }
-
-    val BACKDROP_SIZE = 200.dp
 
     LaunchedEffect(vm.duplicate) {
         if(vm.duplicate == null) return@LaunchedEffect
@@ -144,163 +117,33 @@ fun PodcastPreviewView(
                             containerColor = MaterialTheme.colorScheme.surfaceContainer
                         ) { inset ->
                             Box {
-                                ShimmerAsyncImage(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(inset.calculateTopPadding() + BACKDROP_SIZE)
-                                        .hazeEffect(),
-
-                                    model = podcast.imageUrl,
-                                    contentDescription = null,
-
-                                    contentScale = ContentScale.Crop
+                                Backdrop(
+                                    imageUrl = podcast.imageUrl,
+                                    height = inset.calculateTopPadding() + BackdropSize
                                 )
 
                                 LazyColumn(
                                     state = vm.listState,
                                     overscrollEffect = null
                                 ) {
-                                    item(
-                                        key = "BACKDROP"
-                                    ) {
-                                        Box(
-                                            Modifier
-                                                .fillMaxWidth()
-                                                .height(inset.calculateTopPadding() + BACKDROP_SIZE)
-                                                .background(
-                                                    Brush.verticalGradient(
-                                                        listOf(
-                                                            Color.Transparent,
-                                                            MaterialTheme.colorScheme.surfaceContainer
-                                                        )
-                                                    )
-                                                )
-                                        ) {
-                                            ShimmerAsyncImage(
-                                                modifier = Modifier
-                                                    .align(Alignment.Center)
-                                                    .size(128.dp)
-                                                    .shadow(
-                                                        elevation = 8.dp,
-                                                        shape = RoundedCornerShape(16.dp),
-                                                        clip = true
-                                                    ),
-
-                                                onState = { state ->
-                                                    if(state is AsyncImagePainter.State.Success) {
-                                                        vm.extractSeedColor(state)
-                                                    }
-                                                },
-
-                                                model = podcast.imageUrl,
-                                                contentDescription = null,
-
-                                                contentScale = ContentScale.Crop
-                                            )
-                                        }
-                                    }
-
-                                    item(
-                                        key = "HEADING"
-                                    ) {
-                                        Surface(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            color = MaterialTheme.colorScheme.surfaceContainer
-                                        ) {
-                                            Column {
-                                                Spacer(Modifier.height(16.dp))
-
-                                                SelectionContainer(
-                                                    Modifier
-                                                        .padding(start = 16.dp, end = 16.dp)
-                                                ) {
-                                                    Column {
-                                                        ExpandableText(
-                                                            text = podcast.title,
-                                                            autoSize = TextAutoSize.StepBased(
-                                                                minFontSize = 24.sp,
-                                                                maxFontSize = 40.sp
-                                                            ),
-                                                            minAutoSize = 24.sp,
-                                                            maxLines = 3,
-                                                            style = MaterialTheme.typography.displayMediumEmphasized.copy(
-                                                                lineHeight = TextUnit.Unspecified
-                                                            )
-                                                        )
-
-                                                        Spacer(Modifier.height(4.dp))
-
-                                                        Text(
-                                                            text = podcast.author,
-                                                            style = MaterialTheme.typography.labelLarge
-                                                        )
-                                                    }
-                                                }
-
-                                                Spacer(Modifier.height(16.dp))
+                                    podcastHeader(
+                                        imageUrl = podcast.imageUrl,
+                                        title = podcast.title,
+                                        author = podcast.author,
+                                        backdropHeight = inset.calculateTopPadding() + BackdropSize,
+                                        onImageState = { state ->
+                                            if(state is AsyncImagePainter.State.Success) {
+                                                vm.extractSeedColor(state)
                                             }
                                         }
-                                    }
+                                    )
 
-                                    item(
-                                        key = "INFO"
-                                    ) {
-                                        val context = LocalContext.current
-
-                                        Surface(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .animateItem(),
-                                            color = MaterialTheme.colorScheme.surfaceContainer
-                                        ) {
-                                            Column(
-                                                Modifier.padding(16.dp)
-                                            ) {
-                                                Surface(
-                                                    modifier = Modifier
-                                                        .clip(RoundedCornerShape(16.dp)),
-                                                    color = MaterialTheme.colorScheme.surface,
-                                                    contentColor = MaterialTheme.colorScheme.onSurface
-                                                ) {
-                                                    SelectionContainer {
-                                                        Text(
-                                                            modifier = Modifier
-                                                                .padding(16.dp),
-                                                            text = AnnotatedString.fromHtml(
-                                                                htmlString = podcast.description
-                                                                    .replace("\n", "<br>")
-                                                            )
-                                                        )
-                                                    }
-                                                }
-
-                                                Spacer(Modifier.height(16.dp))
-
-                                                DetailsList(
-                                                    items = listOf(
-                                                        DetailsListItemModel(
-                                                            icon = Icons.Rounded.Link,
-                                                            label = R.string.common_source,
-                                                            value = podcast.link,
-                                                            onClick = {
-                                                                openLink(context, podcast.link)
-                                                            }
-                                                        ),
-                                                        DetailsListItemModel(
-                                                            icon = Icons.Rounded.RssFeed,
-                                                            label = R.string.common_rss_feed,
-                                                            value = podcast.fetchUrl
-                                                        ),
-                                                        DetailsListItemModel(
-                                                            icon = Icons.Rounded.Language,
-                                                            label = R.string.common_language_code,
-                                                            value = podcast.languageCode
-                                                        )
-                                                    )
-                                                )
-                                            }
-                                        }
-                                    }
+                                    podcastInfo(
+                                        description = podcast.description,
+                                        link = podcast.link,
+                                        feedUrl = podcast.fetchUrl,
+                                        languageCode = podcast.languageCode
+                                    )
                                 }
                             }
                         }

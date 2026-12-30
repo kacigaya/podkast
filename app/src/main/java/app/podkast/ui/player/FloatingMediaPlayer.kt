@@ -45,12 +45,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.kit.ui.rememberMorphShape
 import app.podkast.ui.component.common.ShimmerAsyncImage
-import app.podkast.ui.component.layout.LocalFloatingMediaPlayerHeight
 import app.podkast.ui.component.media.MediaPlayerViewModel
 import app.podkast.ui.helper.LocalSettingsRepository
 import app.podkast.ui.theme.SwitchableDynamicMaterialExpressiveTheme
@@ -213,13 +211,4 @@ fun FloatingMediaPlayer(
             }
         }
     }
-}
-
-@Composable
-fun FloatingMediaPlayerSpacer(
-    additionalHeight: Dp = 0.dp
-) {
-    Spacer(
-        Modifier.height(LocalFloatingMediaPlayerHeight.current + additionalHeight)
-    )
 }

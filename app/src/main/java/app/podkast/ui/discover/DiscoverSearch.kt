@@ -40,6 +40,7 @@ import app.podkast.R
 import app.podkast.ui.component.common.CommonSearchInputField
 import app.podkast.ui.component.layout.painter
 import app.podkast.ui.component.layout.statusShape
+import app.podkast.ui.component.podcast.PodcastCard
 import app.podkast.ui.helper.LocalDatabase
 import kotlinx.coroutines.launch
 
@@ -156,9 +157,11 @@ private fun BoxScope.SearchContent(
                     items(state.result.size) {
                         val podcast = state.result[it]
 
-                        PodcastPreviewCard(
+                        PodcastCard(
                             modifier = Modifier.fillMaxWidth(),
-                            podcast = podcast,
+                            imageUrl = podcast.imageUrl,
+                            title = podcast.title,
+                            author = podcast.author,
                             onClick = {
                                 vm.podcastPreviewBottomSheetState.show(podcast)
                             }

@@ -27,12 +27,6 @@ interface PodcastSubscriptionDao {
     @Query("SELECT origin FROM podcastSubscription")
     suspend fun allOrigins(): List<String>
 
-    @Query("SELECT SUM(p.fileSize) FROM podcastSubscription s, podcast p WHERE p.origin = s.origin")
-    suspend fun getEstimatedUpdateDataUsage(): Long?
-
-    @Query("SELECT AVG(p.fileSize) FROM podcastSubscription s, podcast p WHERE p.origin = s.origin")
-    suspend fun getAverageDataUsage(): Long?
-
     @Query("UPDATE podcastSubscription SET cacheLastModified=:lastModified, cacheETag=:eTag, cacheContentLength=:contentLength WHERE origin=:origin")
     suspend fun storeCacheValues(
         origin: String,

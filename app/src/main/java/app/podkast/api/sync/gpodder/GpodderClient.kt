@@ -6,9 +6,8 @@ import app.podkast.GITHUB_LINK
 import app.podkast.api.sync.SyncClient
 import app.podkast.api.sync.gpodder.route.Auth
 import app.podkast.api.sync.gpodder.route.Device
-import app.podkast.api.sync.gpodder.route.EpisodeActions
-import app.podkast.api.sync.gpodder.route.Subscriptions
-import app.podkast.api.sync.model.result.SyncResult
+import app.podkast.api.sync.gpodder.route.GpodderSubscriptions
+import app.podkast.api.sync.route.EpisodeActions
 import app.podkast.utils.json
 import com.google.common.net.HttpHeaders
 import io.ktor.client.HttpClient
@@ -17,21 +16,19 @@ import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.cookies.AcceptAllCookiesStorage
 import io.ktor.client.plugins.cookies.HttpCookies
 import io.ktor.client.request.header
-import io.ktor.client.statement.HttpResponse
-import io.ktor.http.HttpStatusCode
 import io.ktor.serialization.kotlinx.json.json
 
 class GpodderClient(
     val deviceCaption: String,
     val deviceId: String,
 
-    val baseUrl: String = "https://gpodder.net",
+    override val baseUrl: String = "https://gpodder.net",
     val username: String,
     val password: String,
     val cookie: String
 ) : SyncClient {
 
-    val httpClient = HttpClient {
+    override val httpClient = HttpClient {
         followRedirects = true
 
         install(DefaultRequest) {
@@ -55,22 +52,21 @@ class GpodderClient(
 
     val auth = Auth(this)
     val device = Device(this)
-    val episodeActions = EpisodeActions(this)
-    val subscriptions = Subscriptions(this)
 
-    suspend fun <T> parseResponse(
-        response: HttpResponse,
-        parseResult: suspend () -> T = { Unit as T }
-    ): SyncResult.Success<T> {
-        if(response.status == HttpStatusCode.Unauthorized || response.status == HttpStatusCode.Forbidden)
-            throw SyncResult.Unauthenticated(response)
+    private val episodesPath = arrayOf("api", "2", "episodes", "$username.json")
 
-        if(response.status != HttpStatusCode.OK)
-            throw SyncResult.Failure(response)
+    override val episodeActions = EpisodeActions(
+        client = this,
+        uploadPath = episodesPath,
+        getPath = episodesPath,
+        aggregated = true
+    )
 
-        return SyncResult.Success(
-            result = parseResult()
-        )
-    }
+    override val subscriptions = GpodderSubscriptions(
+        client = this,
+        path = arrayOf("api", "2", "subscriptions", username, "$deviceId.json")
+    )
+
+    override suspend fun relogin() = auth.login()
 
 }

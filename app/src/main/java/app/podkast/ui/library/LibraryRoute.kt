@@ -31,13 +31,13 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.paging.compose.collectAsLazyPagingItems
 import app.podkast.R
 import app.podkast.api.db.model.episode.PodcastEpisodeModel
+import app.podkast.ui.component.layout.FloatingMediaPlayerSpacer
 import app.podkast.ui.downloads.DownloadsViewModel
 import app.podkast.ui.helper.LocalDatabase
 import app.podkast.ui.history.HistoryViewModel
 import app.podkast.ui.home.ContinuePlayingViewModel
 import app.podkast.ui.home.NewEpisodesViewModel
 import app.podkast.ui.list.ListCreateBottomSheet
-import app.podkast.ui.player.FloatingMediaPlayerSpacer
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable

@@ -44,12 +44,13 @@ import app.kit.theme.Space
 import app.kit.ui.Banner
 import app.kit.ui.StatusMessage
 import app.podkast.R
+import app.podkast.ui.component.layout.FloatingMediaPlayerSpacer
 import app.podkast.ui.component.layout.LocalFloatingMediaPlayerHeight
 import app.podkast.ui.component.layout.painter
 import app.podkast.ui.component.layout.statusShape
+import app.podkast.ui.component.podcast.PodcastCard
 import app.podkast.ui.helper.LocalSettingsRepository
 import app.podkast.ui.helper.rememberOnline
-import app.podkast.ui.player.FloatingMediaPlayerSpacer
 import app.podkast.utils.getCountryCode
 import kotlinx.coroutines.launch
 
@@ -197,8 +198,10 @@ fun DiscoverRoute(
                                         ) {
                                             val item = state.result[it]
 
-                                            PodcastPreviewCard(
-                                                podcast = item,
+                                            PodcastCard(
+                                                imageUrl = item.imageUrl,
+                                                title = item.title,
+                                                author = item.author,
                                                 onClick = {
                                                     vm.clickPodcastPreview(item)
                                                 }

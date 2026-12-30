@@ -40,22 +40,7 @@ class ContinuePlayingViewModel(
         }
     }
 
-    fun resetPlayState(item: PodcastPlayStateBundle) {
-        viewModelScope.launch {
-            db.podcastEpisodePlayStates()
-                .set(item.episode.id, 0, false)
-
-            db.syncActions()
-                .addPlayState(
-                    origin = item.episode.origin,
-                    episodeId = item.episode.id,
-                    audioUrl = item.episode.audioUrl,
-                    duration = item.episode.duration,
-                    state = 0,
-                    played = false
-                )
-        }
-    }
+    fun resetPlayState(item: PodcastPlayStateBundle) = setPlayState(item, played = false, state = 0)
 
     fun setPlayState(item: PodcastPlayStateBundle, played: Boolean, state: Int) {
         viewModelScope.launch {

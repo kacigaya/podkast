@@ -292,21 +292,20 @@ class MediaLibrarySessionCallback(
         }
     }
 
+    private suspend fun MediaItem.resolve(): MediaItem {
+        if(localConfiguration != null || !mediaId.startsWith("episode:")) return this
+
+        return service.db.podcastEpisodes().get(mediaId.removePrefix("episode:")).first()
+            .createMediaItem(service)
+    }
+
     override fun onAddMediaItems(
         mediaSession: MediaSession,
         controller: MediaSession.ControllerInfo,
         mediaItems: List<MediaItem>
     ): ListenableFuture<List<MediaItem>> {
         return scope.future(Dispatchers.IO) {
-            mediaItems.map { item ->
-                if(item.localConfiguration != null) return@map item
-                if(!item.mediaId.startsWith("episode:")) return@map item
-
-                val episodeId = item.mediaId.replaceFirst("episode:", "")
-                val bundle = service.db.podcastEpisodes().get(episodeId).first()
-
-                bundle.createMediaItem(service)
-            }
+            mediaItems.map { it.resolve() }
         }
     }
 
@@ -319,15 +318,7 @@ class MediaLibrarySessionCallback(
     ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
         return scope.future(Dispatchers.IO) {
             MediaSession.MediaItemsWithStartPosition(
-                mediaItems.map { item ->
-                    if(item.localConfiguration != null) return@map item
-                    if(!item.mediaId.startsWith("episode:")) return@map item
-
-                    val episodeId = item.mediaId.replaceFirst("episode:", "")
-                    val bundle = service.db.podcastEpisodes().get(episodeId).first()
-
-                    bundle.createMediaItem(service)
-                },
+                mediaItems.map { it.resolve() },
                 startIndex,
                 startPositionMs
             )

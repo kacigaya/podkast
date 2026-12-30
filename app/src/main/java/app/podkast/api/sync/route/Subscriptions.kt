@@ -1,6 +1,6 @@
-package app.podkast.api.sync.gpodder.route
+package app.podkast.api.sync.route
 
-import app.podkast.api.sync.gpodder.GpodderClient
+import app.podkast.api.sync.SyncClient
 import app.podkast.api.sync.model.result.SubscriptionsGetChangesResult
 import app.podkast.api.sync.model.result.SyncResult
 import app.podkast.api.sync.model.result.UploadChangesResult
@@ -8,16 +8,17 @@ import io.ktor.client.call.body
 import io.ktor.client.request.get
 import io.ktor.client.request.parameter
 import io.ktor.client.request.post
-import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import io.ktor.http.path
 import io.ktor.http.takeFrom
 
-class Subscriptions(
-    val client: GpodderClient
-) : ApiRoute(client) {
+open class Subscriptions(
+    private val client: SyncClient,
+    private val uploadPath: Array<String>,
+    private val getPath: Array<String>
+) {
 
     /**
      * Upload subscriptions
@@ -25,24 +26,12 @@ class Subscriptions(
      * @param origins List of subscription URLs
      * @return whether update was successful
      */
-    suspend fun upload(
+    open suspend fun upload(
         origins: List<String>
-    ): SyncResult.Success<Any> {
-        val response = client.httpClient.put {
-            url {
-                takeFrom(client.baseUrl)
-                path("subscriptions", client.username, "${client.deviceId}.json")
-            }
-
-            contentType(ContentType.Application.Json)
-
-            setBody(
-                origins
-            )
-        }
-
-        return client.parseResponse(
-            response = response
+    ): SyncResult.Success<*> {
+        return uploadChanges(
+            add = origins,
+            remove = listOf()
         )
     }
 
@@ -60,7 +49,7 @@ class Subscriptions(
         val response = client.httpClient.post {
             url {
                 takeFrom(client.baseUrl)
-                path("api", "2", "subscriptions", client.username, "${client.deviceId}.json")
+                path(*uploadPath)
             }
 
             contentType(ContentType.Application.Json)
@@ -91,7 +80,7 @@ class Subscriptions(
         val response = client.httpClient.get {
             url {
                 takeFrom(client.baseUrl)
-                path("api", "2", "subscriptions", client.username, "${client.deviceId}.json")
+                path(*getPath)
             }
 
             parameter("since", since)

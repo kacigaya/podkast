@@ -2,50 +2,33 @@ package app.podkast.ui.podcast
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.DataUsage
 import androidx.compose.material.icons.rounded.Inbox
-import androidx.compose.material.icons.rounded.Language
-import androidx.compose.material.icons.rounded.Link
-import androidx.compose.material.icons.rounded.RssFeed
 import androidx.compose.material.icons.rounded.SearchOff
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.fromHtml
 import androidx.compose.ui.unit.dp
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.itemKey
 import app.kit.ui.StatusMessage
-import app.kit.ui.openLink
 import app.podkast.R
 import app.podkast.api.db.model.episode.PodcastEpisodeBundle
 import app.podkast.api.db.model.episode.PodcastEpisodeModel
-import app.podkast.api.db.model.podcast.PodcastModel
-import app.podkast.ui.component.common.DetailsList
-import app.podkast.ui.component.common.DetailsListItemModel
 import app.podkast.ui.component.common.swipeable.SwipeableItem
 import app.podkast.ui.component.common.swipeable.SwipeableItemActionResult
 import app.podkast.ui.component.common.swipeable.SwipeableItemActions
 import app.podkast.ui.component.episode.PodcastEpisodeListItem
 import app.podkast.ui.component.layout.painter
 import app.podkast.ui.component.layout.statusShape
-import app.podkast.ui.helper.formatFileSize
 import kotlinx.coroutines.CoroutineScope
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -127,13 +110,13 @@ fun LazyListScope.podcastDetailViewEpisodesDestination(
                         ),
                         endAction = SwipeableItemActions.CheckAction(
                             onAction = {
-                                vm.markAsPlayed(episodeBundle)
+                                vm.setPlayed(episodeBundle, true)
 
                                 SwipeableItemActionResult(
                                     isDismissed = false,
                                     message = markedAsPlayed,
                                     onUndo = {
-                                        vm.markAsUnplayed(episodeBundle)
+                                        vm.setPlayed(episodeBundle, false)
                                     }
                                 )
                             }
@@ -160,76 +143,6 @@ fun LazyListScope.podcastDetailViewEpisodesDestination(
             color = MaterialTheme.colorScheme.surfaceContainer
         ) {
             Spacer(Modifier.height(16.dp))
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-fun LazyListScope.podcastDetailViewInfoDestination(
-    podcast: PodcastModel
-) {
-    item(
-        key = "INFO"
-    ) {
-        val context = LocalContext.current
-
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .animateItem(),
-            color = MaterialTheme.colorScheme.surfaceContainer
-        ) {
-            Column(
-                Modifier.padding(16.dp)
-            ) {
-                Surface(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(16.dp)),
-                    color = MaterialTheme.colorScheme.surface,
-                    contentColor = MaterialTheme.colorScheme.onSurface
-                ) {
-                    SelectionContainer {
-                        Text(
-                            modifier = Modifier
-                                .padding(16.dp),
-                            text = AnnotatedString.fromHtml(
-                                htmlString = podcast.description
-                                    .replace("\n", "<br>")
-                            )
-                        )
-                    }
-                }
-
-                Spacer(Modifier.height(16.dp))
-
-                DetailsList(
-                    items = listOf(
-                        DetailsListItemModel(
-                            icon = Icons.Rounded.Link,
-                            label = R.string.common_source,
-                            value = podcast.link,
-                            onClick = {
-                                openLink(context, podcast.link)
-                            }
-                        ),
-                        DetailsListItemModel(
-                            icon = Icons.Rounded.RssFeed,
-                            label = R.string.common_rss_feed,
-                            value = podcast.origin
-                        ),
-                        DetailsListItemModel(
-                            icon = Icons.Rounded.Language,
-                            label = R.string.common_language_code,
-                            value = podcast.languageCode
-                        ),
-                        DetailsListItemModel(
-                            icon = Icons.Rounded.DataUsage,
-                            label = R.string.common_data_usage_per_update,
-                            value = formatFileSize(podcast.fileSize)
-                        )
-                    )
-                )
-            }
         }
     }
 }

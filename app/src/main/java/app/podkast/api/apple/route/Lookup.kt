@@ -8,7 +8,7 @@ import io.ktor.client.request.get
 
 class Lookup(
     val client: ApplePodcastClient
-) : ApiRoute(client) {
+) {
 
     suspend fun getRssFeedUrl(
         id: String

@@ -22,11 +22,30 @@ import androidx.compose.ui.unit.dp
 import app.podkast.api.db.model.podcast.PodcastModel
 import app.podkast.ui.component.common.ShimmerAsyncImage
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun PodcastCard(
     modifier: Modifier = Modifier,
     podcast: PodcastModel,
+    badge: @Composable () -> Unit = { },
+    onClick: () -> Unit
+) {
+    PodcastCard(
+        modifier = modifier,
+        imageUrl = podcast.imageUrl,
+        title = podcast.fetchTitle(),
+        author = podcast.author,
+        badge = badge,
+        onClick = onClick
+    )
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun PodcastCard(
+    modifier: Modifier = Modifier,
+    imageUrl: String,
+    title: String,
+    author: String,
     badge: @Composable () -> Unit = { },
     onClick: () -> Unit
 ) {
@@ -47,7 +66,7 @@ fun PodcastCard(
                         .size(96.dp)
                         .clip(RoundedCornerShape(8.dp)),
 
-                    model = podcast.imageUrl,
+                    model = imageUrl,
                     contentDescription = null,
 
                     contentScale = ContentScale.Crop
@@ -56,7 +75,7 @@ fun PodcastCard(
                 Spacer(Modifier.height(8.dp))
 
                 Text(
-                    text = podcast.fetchTitle(),
+                    text = title,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.titleSmallEmphasized
@@ -65,7 +84,7 @@ fun PodcastCard(
                 Spacer(Modifier.height(4.dp))
 
                 Text(
-                    text = podcast.author,
+                    text = author,
                     minLines = 2,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,

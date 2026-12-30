@@ -156,10 +156,10 @@ class PodcastDetailViewModel(
         }
     }
 
-    fun markAsPlayed(bundle: PodcastEpisodeBundle) {
+    fun setPlayed(bundle: PodcastEpisodeBundle, played: Boolean) {
         viewModelScope.launch {
             db.podcastEpisodePlayStates()
-                .savePlayed(bundle.episode.id, true)
+                .savePlayed(bundle.episode.id, played)
 
             db.syncActions()
                 .addPlayState(
@@ -168,24 +168,7 @@ class PodcastDetailViewModel(
                     audioUrl = bundle.episode.audioUrl,
                     duration = bundle.episode.duration,
                     state = bundle.playState?.state ?: 0,
-                    played = true
-                )
-        }
-    }
-
-    fun markAsUnplayed(bundle: PodcastEpisodeBundle) {
-        viewModelScope.launch {
-            db.podcastEpisodePlayStates()
-                .savePlayed(bundle.episode.id, false)
-
-            db.syncActions()
-                .addPlayState(
-                    origin = bundle.episode.origin,
-                    episodeId = bundle.episode.id,
-                    audioUrl = bundle.episode.audioUrl,
-                    duration = bundle.episode.duration,
-                    state = bundle.playState?.state ?: 0,
-                    played = false
+                    played = played
                 )
         }
     }
