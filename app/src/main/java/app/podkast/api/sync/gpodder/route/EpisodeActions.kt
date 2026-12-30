@@ -1,7 +1,7 @@
 package app.podkast.api.sync.gpodder.route
 
 import app.podkast.api.sync.gpodder.GpodderClient
-import app.podkast.api.sync.model.episodeactions.EpisodeAction
+import app.podkast.api.sync.model.EpisodeAction
 import app.podkast.api.sync.model.result.EpisodeActionsGetResult
 import app.podkast.api.sync.model.result.SyncResult
 import app.podkast.api.sync.model.result.UploadChangesResult

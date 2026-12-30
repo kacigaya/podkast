@@ -10,7 +10,7 @@ import app.kit.theme.ThemeMode
 import app.podkast.BuildConfig
 import app.podkast.ui.DeepLink
 import app.podkast.ui.Main
-import app.podkast.ui.route.about.UpdateOffer
+import app.podkast.ui.about.UpdateOffer
 import app.podkast.ui.theme.PodkastTheme
 
 @Composable

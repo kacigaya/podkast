@@ -7,7 +7,6 @@ import androidx.compose.material3.ToggleButtonColors
 import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import app.podkast.ui.component.common.StateDisplayingComponent
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable

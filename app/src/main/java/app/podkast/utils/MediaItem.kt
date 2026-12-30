@@ -2,8 +2,7 @@ package app.podkast.utils
 
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
-import app.podkast.api.db.model.MediaMetadataExtra
-
+import app.podkast.api.db.model.episode.MediaMetadataExtra
 
 fun MediaMetadata.getOrigin(): String {
     return extras?.getString(MediaMetadataExtra.ORIGIN.name)!!

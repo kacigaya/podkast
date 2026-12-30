@@ -17,10 +17,10 @@ import androidx.media3.session.SessionToken
 import app.kit.theme.setAppNightMode
 import app.podkast.background.PlaybackService
 import app.podkast.manager.DatabaseManager
+import app.podkast.ui.component.media.MediaPlayerViewModel
 import app.podkast.ui.extractDeepLink
 import app.podkast.ui.helper.LocalDatabase
 import app.podkast.ui.helper.LocalSettingsRepository
-import app.podkast.ui.vm.MediaPlayerViewModel
 import com.google.common.util.concurrent.Futures.immediateFuture
 import com.google.common.util.concurrent.MoreExecutors
 import kotlinx.coroutines.flow.first

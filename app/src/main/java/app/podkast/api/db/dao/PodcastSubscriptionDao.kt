@@ -3,8 +3,8 @@ package app.podkast.api.db.dao
 import androidx.paging.PagingSource
 import androidx.room.Dao
 import androidx.room.Query
-import app.podkast.api.db.model.PodcastSubscriptionBundle
-import app.podkast.api.db.model.PodcastSubscriptionModel
+import app.podkast.api.db.model.podcast.PodcastSubscriptionBundle
+import app.podkast.api.db.model.podcast.PodcastSubscriptionModel
 import kotlinx.coroutines.flow.Flow
 
 @Dao

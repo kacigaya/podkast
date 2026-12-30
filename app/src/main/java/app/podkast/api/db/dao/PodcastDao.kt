@@ -7,7 +7,7 @@ import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Update
-import app.podkast.api.db.model.PodcastModel
+import app.podkast.api.db.model.podcast.PodcastModel
 import kotlinx.coroutines.flow.Flow
 
 @Dao

@@ -1,8 +1,8 @@
 package app.podkast.manager
 
 import app.podkast.api.db.AppDatabase
-import app.podkast.api.db.model.PodcastEpisodeBundle
-import app.podkast.api.db.model.SystemLists
+import app.podkast.api.db.model.episode.PodcastEpisodeBundle
+import app.podkast.api.db.model.list.SystemLists
 
 suspend fun AppDatabase.setPlayed(bundle: PodcastEpisodeBundle, played: Boolean) {
     val episode = bundle.episode

@@ -3,9 +3,9 @@ package app.podkast.manager
 import android.content.Context
 import android.text.format.DateFormat
 import app.podkast.api.db.AppDatabase
-import app.podkast.api.opml.model.OpmlBody
-import app.podkast.api.opml.model.OpmlFile
-import app.podkast.api.opml.model.OpmlHead
+import app.podkast.api.opml.OpmlBody
+import app.podkast.api.opml.OpmlFile
+import app.podkast.api.opml.OpmlHead
 import java.io.File
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter

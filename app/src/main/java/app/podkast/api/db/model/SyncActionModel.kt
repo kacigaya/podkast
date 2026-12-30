@@ -3,7 +3,7 @@ package app.podkast.api.db.model
 import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
-import app.podkast.api.sync.model.episodeactions.EpisodeAction
+import app.podkast.api.sync.model.EpisodeAction
 import app.podkast.utils.unixSecondsToIso8601
 
 enum class SyncActionType {

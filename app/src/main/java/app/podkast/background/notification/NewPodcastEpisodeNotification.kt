@@ -7,7 +7,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import androidx.core.app.NotificationCompat
 import app.podkast.R
-import app.podkast.api.db.model.PodcastEpisodeModel
+import app.podkast.api.db.model.episode.PodcastEpisodeModel
 import app.podkast.ui.DeepLink
 import app.podkast.ui.asPendingIntent
 

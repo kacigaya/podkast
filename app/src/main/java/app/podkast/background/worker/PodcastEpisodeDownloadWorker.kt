@@ -13,9 +13,9 @@ import androidx.work.WorkerParameters
 import androidx.work.impl.WorkManagerImpl
 import androidx.work.workDataOf
 import app.podkast.SettingsRepository
-import app.podkast.background.work.PodcastEpisodeDownloadWork
+import app.podkast.background.downloads.PodcastEpisodeDownloadWork
 import app.podkast.manager.DatabaseManager
-import app.podkast.ui.route.settings.SettingsRoute
+import app.podkast.ui.settings.SettingsRoute
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext

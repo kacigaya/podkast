@@ -3,9 +3,9 @@ package app.podkast.api.db.dao
 import androidx.paging.PagingSource
 import androidx.room.Dao
 import androidx.room.Query
-import app.podkast.api.db.model.PodcastEpisodePlayStateBundle
-import app.podkast.api.db.model.PodcastEpisodePlayStateModel
-import app.podkast.api.db.model.PodcastPlayStateBundle
+import app.podkast.api.db.model.episode.PodcastEpisodePlayStateBundle
+import app.podkast.api.db.model.episode.PodcastEpisodePlayStateModel
+import app.podkast.api.db.model.episode.PodcastPlayStateBundle
 
 @Dao
 interface PodcastEpisodePlayStateDao {

@@ -5,8 +5,8 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Update
-import app.podkast.api.db.model.ListModel
-import app.podkast.api.db.model.ListWithContains
+import app.podkast.api.db.model.list.ListModel
+import app.podkast.api.db.model.list.ListWithContains
 import kotlinx.coroutines.flow.Flow
 
 @Dao
