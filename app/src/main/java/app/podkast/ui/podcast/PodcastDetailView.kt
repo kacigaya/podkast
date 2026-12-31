@@ -103,6 +103,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun PodcastDetailView(
     podcast: PodcastModel,
+    playerOpen: Boolean,
     onBack: () -> Unit,
     onClickEpisode: (episode: PodcastEpisodeModel) -> Unit
 ) {
@@ -123,7 +124,7 @@ fun PodcastDetailView(
     val listState = if(episodePager.itemCount != 0) vm.lazyListState else emptyListState
     val header = remember { PodcastHeaderState(listState) }
     SideEffect { header.list = listState }
-    LightStatusIcons(header.onCover)
+    LightStatusIcons(header.onCover && !playerOpen)
 
     var showMenu by remember { mutableStateOf(false) }
 

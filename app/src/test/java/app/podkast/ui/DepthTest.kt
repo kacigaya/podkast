@@ -15,6 +15,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
+import androidx.core.view.WindowCompat
 import app.kit.theme.ThemeMode
 import app.podkast.AppActivity
 import app.podkast.PodkastApp
@@ -96,7 +97,7 @@ class DepthTest : ScreenTest() {
         val activity = Robolectric.buildActivity(AppActivity::class.java).get()
         showPage {
             CompositionLocalProvider(LocalActivity provides activity) {
-                PodcastDetailView(podcast, onBack = { }, onClickEpisode = { })
+                PodcastDetailView(podcast, playerOpen = false, onBack = { }, onClickEpisode = { })
             }
         }
         waitFor("Episode number 0")
@@ -104,6 +105,25 @@ class DepthTest : ScreenTest() {
 
         rule.onRoot().performTouchInput { swipeUp(startY = centerY, endY = centerY - 500f) }
         capture("depth-podcast-scrolled")
+    }
+
+    @Test
+    fun statusIconsAreWhiteOnlyWhileThePlayerIsClosed() {
+        val activity = Robolectric.buildActivity(AppActivity::class.java).get()
+        val bars = WindowCompat.getInsetsController(activity.window, activity.window.decorView)
+        bars.isAppearanceLightStatusBars = true
+        var playerOpen by mutableStateOf(false)
+        showPage {
+            CompositionLocalProvider(LocalActivity provides activity) {
+                PodcastDetailView(podcast, playerOpen, onBack = { }, onClickEpisode = { })
+            }
+        }
+
+        rule.waitUntil(10_000) { !bars.isAppearanceLightStatusBars }
+        playerOpen = true
+        rule.runOnIdle { assertEquals(true, bars.isAppearanceLightStatusBars) }
+        playerOpen = false
+        rule.runOnIdle { assertEquals(false, bars.isAppearanceLightStatusBars) }
     }
 
     @Test

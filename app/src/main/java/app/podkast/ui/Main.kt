@@ -270,6 +270,7 @@ private fun ThreePaneScaffoldPaneScope.DetailPane(
                                 when(isBundle) {
                                     false -> PodcastDetailView(
                                         podcast = podcast,
+                                        playerOpen = vm.showPlayer.value,
                                         onBack = {
                                             scope.launch {
                                                 scaffoldNavigator.navigateBack(
