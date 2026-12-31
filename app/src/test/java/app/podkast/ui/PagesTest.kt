@@ -1,6 +1,7 @@
 package app.podkast.ui
 
 import androidx.activity.compose.LocalActivity
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -17,6 +18,8 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -37,6 +40,7 @@ import app.podkast.api.db.model.list.ListModel
 import app.podkast.api.model.PodcastPreviewModel
 import app.podkast.fixtures.ScreenTest
 import app.podkast.ui.component.media.MediaPlayerViewModel
+import app.podkast.ui.discover.PodcastPreviewRow
 import app.podkast.ui.discover.PodcastPreviewView
 import app.podkast.ui.history.HistoryRoute
 import app.podkast.ui.home.ContinuePlayingRoute
@@ -53,6 +57,7 @@ import app.podkast.ui.podcast.PodcastDetailView
 import app.podkast.ui.podcast.PodcastEpisodeDetailView
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.robolectric.Robolectric
 import org.robolectric.annotation.Config
@@ -191,13 +196,15 @@ class PagesTest : ScreenTest() {
         check("podcast-preview", "Evening Radio") { PodcastPreviewView(preview, onOpenPodcast = { }, onBack = { }) }
     }
 
-    private fun showPlayer() = showPage {
+    private fun showPlayer(playing: Boolean = false) = showPage {
         val vm = viewModel<MediaPlayerViewModel>()
         var open by remember { mutableStateOf(false) }
 
         remember {
             vm.apply {
                 isPlayerVisible = true
+                isPlaying = playing
+                lastProgressUpdate = System.currentTimeMillis()
                 currentDuration = 1_800_000
                 currentPosition = 600_000
                 speed = 1.5f
@@ -245,6 +252,35 @@ class PagesTest : ScreenTest() {
 
         rule.onNodeWithContentDescription("Close player").performClick()
         rule.waitUntilDoesNotExist(hasText("Queue"), 10_000)
+    }
+
+    @Test
+    fun playerWhilePlaying() {
+        showPlayer(playing = true)
+        rule.onNodeWithText("Episode number 0").performClick()
+        waitFor("Queue")
+        rule.onNodeWithContentDescription("Pause").assertIsDisplayed()
+        capture("player-playing")
+    }
+
+    @Test
+    fun chartRowSubscribesOrOpensTheSubscribedPodcast() {
+        val preview = PodcastPreviewModel("itunes-lookup:1", "", "Evening Radio", "", "Example Studio", "", "en")
+        val calls = mutableListOf<String>()
+
+        showPage {
+            Column {
+                PodcastPreviewRow(preview, 0, 3, false, null, { calls += "subscribe" }, { calls += "preview" }, true)
+                PodcastPreviewRow(preview, 1, 3, false, { calls += "open" }, { }, { }, true)
+                PodcastPreviewRow(preview, 2, 3, true, null, { }, { }, true)
+            }
+        }
+
+        rule.onNodeWithContentDescription("Subscribe").performClick()
+        rule.onNodeWithContentDescription("Subscribed").performClick()
+        rule.onAllNodesWithText("Evening Radio").onFirst().performClick()
+        capture("discover-rows")
+        assertEquals(listOf("subscribe", "open", "preview"), calls)
     }
 
     @Test

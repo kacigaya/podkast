@@ -7,6 +7,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -171,13 +172,14 @@ fun PodcastDetailView(
                     }
                 }
             }
-        ) { _ ->
+        ) { inset ->
             LazyColumn(
                 Modifier.fillMaxSize(),
                 state = if(episodePager.itemCount != 0)
                     vm.lazyListState
                 else
-                    rememberLazyListState()
+                    rememberLazyListState(),
+                contentPadding = PaddingValues(bottom = inset.calculateBottomPadding())
             ) {
                 podcastHeader(
                     imageUrl = podcast.imageUrl,

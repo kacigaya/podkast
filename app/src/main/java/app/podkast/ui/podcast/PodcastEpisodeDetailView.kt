@@ -4,9 +4,9 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -153,12 +153,9 @@ fun PodcastEpisodeDetailView(
             }
 
             Row(verticalAlignment = Alignment.CenterVertically) {
-                EpisodeMainButton(
-                    bundle,
-                    stringResource(R.string.episode_play, duration),
-                    Modifier.weight(1f, fill = false)
-                )
-                Spacer(Modifier.weight(0.01f))
+                Box(Modifier.weight(1f)) {
+                    EpisodeMainButton(bundle, stringResource(R.string.episode_play, duration))
+                }
                 PodcastEpisodeQueueButton(bundle)
                 PodcastEpisodeDownloadButton(bundle)
                 ContentFavoriteButton(contentId = episode.id, isPodcast = false)

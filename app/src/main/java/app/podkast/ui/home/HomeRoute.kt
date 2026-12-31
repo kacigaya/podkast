@@ -102,11 +102,13 @@ fun HomeRoute(
         subscriptionsPager.loadState.isIdle,
         continuePlayingPager.loadState.isIdle,
         newEpisodesPager.loadState.isIdle,
+        downloadsPager.loadState.isIdle,
         locallyAvailablePager.loadState.isIdle
     ) {
         if(!subscriptionsPager.loadState.isIdle) return@LaunchedEffect
         if(!continuePlayingPager.loadState.isIdle) return@LaunchedEffect
         if(!newEpisodesPager.loadState.isIdle) return@LaunchedEffect
+        if(!downloadsPager.loadState.isIdle) return@LaunchedEffect
         if(!locallyAvailablePager.loadState.isIdle) return@LaunchedEffect
         loaded.value = true
     }

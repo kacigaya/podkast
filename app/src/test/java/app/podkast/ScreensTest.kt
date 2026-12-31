@@ -57,6 +57,23 @@ class ScreensTest : ScreenTest() {
     }
 
     @Test
+    fun homeWithStartedAndDownloadedEpisodes() {
+        runBlocking {
+            db.podcastEpisodePlayStates().set("episode-1", 600, false, 200)
+            db.podcastEpisodePlayStates().set("episode-2", 1500, false, 100)
+            db.podcastSubscriptions().subscribe(podcast.origin)
+            db.podcastEpisodes().newAndUpdateNewEpisodesCount(podcast.origin, "episode-0")
+            db.podcastEpisodeDownloads().add("episode-0")
+            db.podcastEpisodeDownloads().setState("episode-0", 2)
+        }
+        show { PodkastApp(null, ThemeMode.Light) }
+
+        waitFor("Continue playing")
+        waitFor("20min left")
+        capture("home-started")
+    }
+
+    @Test
     fun library() {
         runBlocking { SettingsRepository(context).appearance.setThemeMode(ThemeMode.Dark) }
         show { PodkastApp(null, ThemeMode.Dark) }
