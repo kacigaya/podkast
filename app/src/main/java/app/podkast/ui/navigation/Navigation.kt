@@ -3,7 +3,6 @@ package app.podkast.ui.navigation
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
@@ -25,6 +24,10 @@ import app.podkast.ui.about.LicenseTextRoute
 import app.podkast.ui.about.LicensesRoute
 import app.podkast.ui.add.AddPodcastRoute
 import app.podkast.ui.add.OpmlImportingRoute
+import app.podkast.ui.component.motion.overEnter
+import app.podkast.ui.component.motion.overExit
+import app.podkast.ui.component.motion.underEnter
+import app.podkast.ui.component.motion.underExit
 import app.podkast.ui.discover.DiscoverRoute
 import app.podkast.ui.downloads.DownloadsRoute
 import app.podkast.ui.history.HistoryRoute
@@ -89,6 +92,9 @@ data object OpmlImporting : PodkastNavKey(showBars = false)
 @Serializable
 data object Unknown : PodkastNavKey()
 
+private val tabTransition = fadeIn(tween(220, delayMillis = 90)) togetherWith fadeOut(tween(90))
+private val tabFade = NavDisplay.transitionSpec { tabTransition } + NavDisplay.popTransitionSpec { tabTransition }
+
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
 @Composable
 fun Navigation(
@@ -111,20 +117,12 @@ fun Navigation(
         entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator(), backCardPage),
         backStack = backStack,
         onBack = onBack,
-        transitionSpec = {
-            (fadeIn(animationSpec = tween(220, delayMillis = 90)) +
-                    scaleIn(initialScale = 0.92f, animationSpec = tween(220, delayMillis = 90)))
-                .togetherWith(fadeOut(animationSpec = tween(90)))
-        },
-        popTransitionSpec = {
-            (fadeIn(animationSpec = tween(220, delayMillis = 90)) +
-                    scaleIn(initialScale = 0.92f, animationSpec = tween(220, delayMillis = 90)))
-                .togetherWith(fadeOut(animationSpec = tween(90)))
-        },
+        transitionSpec = { overEnter togetherWith underExit },
+        popTransitionSpec = { underEnter togetherWith overExit },
         predictivePopTransitionSpec = { _ -> BackCardTransform },
         entryProvider = { key ->
             when(key) {
-                is Home -> NavEntry(key) {
+                is Home -> NavEntry(key, metadata = tabFade) {
                     HomeRoute(
                         onSettings = { backStack.add(Settings) },
 
@@ -144,13 +142,13 @@ fun Navigation(
                     )
                 }
 
-                is Discover -> NavEntry(key) {
+                is Discover -> NavEntry(key, metadata = tabFade) {
                     DiscoverRoute(
                         onClickPodcast = { podcast -> onClickPodcast(podcast) }
                     )
                 }
 
-                is Library -> NavEntry(key) {
+                is Library -> NavEntry(key, metadata = tabFade) {
                     LibraryRoute(
                         onClickDownloads = { backStack.add(Downloads) },
                         onClickHistory = { backStack.add(History) },

@@ -23,8 +23,6 @@ fun DoneMessage(
     StatusMessage(
         modifier = Modifier.fillMaxSize(),
         title = stringResource(R.string.common_done),
-        icon = Icons.Rounded.Check.painter(),
-        iconShape = statusShape,
-        animateIcon = true
+        icon = Icons.Rounded.Check.painter()
     )
 }

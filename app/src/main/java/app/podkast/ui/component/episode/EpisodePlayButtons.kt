@@ -8,9 +8,9 @@ import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalIconToggleButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,13 +30,13 @@ fun EpisodePlayIconButton(bundle: PodcastEpisodeBundle) {
     val vm = viewModel<MediaPlayerViewModel>()
     val isPlaying = vm.isPlaying(bundle.episode.id)
 
-    FilledTonalIconToggleButton(
+    IconToggleButton(
         checked = isPlaying,
         onCheckedChange = { vm.toggle(context, bundle) },
         shapes = IconButtonDefaults.toggleableShapes(),
-        colors = IconButtonDefaults.filledTonalIconToggleButtonColors(
-            checkedContainerColor = MaterialTheme.colorScheme.primary,
-            checkedContentColor = MaterialTheme.colorScheme.onPrimary
+        colors = IconButtonDefaults.iconToggleButtonColors(
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            checkedContentColor = MaterialTheme.colorScheme.primary
         )
     ) {
         Icon(

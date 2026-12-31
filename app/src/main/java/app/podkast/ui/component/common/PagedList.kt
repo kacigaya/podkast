@@ -18,7 +18,6 @@ import androidx.paging.compose.LazyPagingItems
 import app.kit.ui.StatusMessage
 import app.podkast.ui.component.layout.FloatingMediaPlayerSpacer
 import app.podkast.ui.component.layout.painter
-import app.podkast.ui.component.layout.statusShape
 import app.podkast.ui.helper.PagerScaffold
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -39,9 +38,7 @@ fun PagedList(
                 modifier = Modifier.padding(inset).fillMaxSize(),
                 title = stringResource(emptyTitle),
                 body = stringResource(emptyText),
-                icon = emptyIcon.painter(),
-                iconShape = statusShape,
-                animateIcon = true
+                icon = emptyIcon.painter()
             )
         }
     ) {
@@ -53,7 +50,7 @@ fun PagedList(
                 0 -> LazyListState()
                 else -> state
             },
-            contentPadding = PaddingValues(16.dp),
+            contentPadding = PaddingValues(vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
         ) {
             content()

@@ -30,7 +30,6 @@ import app.kit.ui.StatusMessage
 import app.podkast.R
 import app.podkast.ui.component.button.BackButton
 import app.podkast.ui.component.layout.painter
-import app.podkast.ui.component.layout.statusShape
 import app.podkast.ui.helper.LocalDatabase
 import kotlinx.coroutines.launch
 
@@ -86,8 +85,6 @@ fun RestoreRoute() {
                         title = stringResource(R.string.route_restore_select_backup_file),
                         body = stringResource(R.string.route_restore_select_backup_file_text, stringResource(R.string.app_name)),
                         icon = Icons.Rounded.UploadFile.painter(),
-                        iconShape = statusShape,
-                        animateIcon = true,
                         actionLabel = stringResource(R.string.route_restore_select_backup_file),
                         onAction = ::pickFile
                     )
@@ -97,7 +94,6 @@ fun RestoreRoute() {
                         title = stringResource(R.string.route_restore_invalid_backup_file),
                         body = stringResource(R.string.route_restore_invalid_backup_file_text, stringResource(R.string.app_name)),
                         icon = Icons.Rounded.NewReleases.painter(),
-                        iconShape = statusShape,
                         actionLabel = stringResource(R.string.route_restore_select_backup_file),
                         onAction = ::pickFile
                     )
@@ -107,7 +103,6 @@ fun RestoreRoute() {
                         title = stringResource(R.string.common_are_you_sure),
                         body = stringResource(R.string.route_restore_confirmation),
                         icon = Icons.Rounded.Warning.painter(),
-                        iconShape = statusShape,
                         actionLabel = stringResource(R.string.common_action_continue),
                         onAction = { vm.restore(context, state.uri) },
                         secondaryLabel = stringResource(R.string.common_action_abort),
@@ -124,8 +119,6 @@ fun RestoreRoute() {
                         title = stringResource(R.string.route_restore_restart_needed),
                         body = stringResource(R.string.route_restore_restart_needed_text),
                         icon = Icons.Rounded.RestartAlt.painter(),
-                        iconShape = statusShape,
-                        animateIcon = true,
                         actionLabel = stringResource(R.string.route_restore_action_restart_app),
                         onAction = { vm.restartApp(activity) }
                     )

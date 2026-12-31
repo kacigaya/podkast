@@ -56,7 +56,7 @@ import app.podkast.api.db.model.episode.PodcastEpisodeBundle
 import app.podkast.api.db.model.episode.PodcastEpisodeModel
 import app.podkast.api.db.model.podcast.PodcastModel
 import app.podkast.ui.component.button.BackButton
-import app.podkast.ui.component.button.BubbleButton
+import app.podkast.ui.component.button.TopBarButton
 import app.podkast.ui.component.common.Cover
 import app.podkast.ui.component.common.DetailsList
 import app.podkast.ui.component.common.DetailsListItemModel
@@ -91,7 +91,7 @@ fun PodcastEpisodeDetailView(
             TopAppBar(
                 navigationIcon = { BackButton { onBack() } },
                 actions = {
-                    BubbleButton(
+                    TopBarButton(
                         icon = Icons.Rounded.MoreVert,
                         contentDescription = stringResource(R.string.common_more_options),
                         onClick = openActions
@@ -121,7 +121,9 @@ fun PodcastEpisodeDetailView(
                 Cover(
                     episode.imageUrl ?: parent?.imageUrl,
                     Modifier.size(88.dp),
-                    MaterialTheme.shapes.largeIncreased
+                    MaterialTheme.shapes.largeIncreased,
+                    elevation = 8.dp,
+                    seedColor = episode.imageSeedColor
                 )
 
                 Column(Modifier.weight(1f)) {
@@ -192,7 +194,7 @@ private fun EpisodeDetails(episode: PodcastEpisodeModel, duration: String) {
             color = MaterialTheme.colorScheme.surfaceContainer
         ) {
             Row(
-                Modifier.fillMaxWidth().padding(16.dp),
+                Modifier.fillMaxWidth().padding(vertical = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {

@@ -30,8 +30,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.kit.ui.StatusMessage
 import app.podkast.R
+import app.podkast.ui.component.layout.OverPage
 import app.podkast.ui.component.layout.painter
-import app.podkast.ui.component.layout.statusShape
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -50,52 +50,52 @@ fun ListFormBottomSheet(
         onDismiss()
     }
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState
-    ) {
-        Box(
-            Modifier.padding(24.dp)
+    OverPage {
+        ModalBottomSheet(
+            onDismissRequest = onDismiss,
+            sheetState = sheetState
         ) {
-            AnimatedContent(
-                targetState = form.error.value
-            ) { error ->
-                if(error == null) Column(
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    Text(
-                        modifier = Modifier.fillMaxWidth(),
-                        text = stringResource(title),
-                        style = MaterialTheme.typography.headlineMediumEmphasized,
-                        textAlign = TextAlign.Center
-                    )
-
-                    FormField(
-                        value = form.name,
-                        label = R.string.form_name,
-                        icon = Icons.AutoMirrored.Rounded.Label,
-                        singleLine = true
-                    )
-
-                    FormField(
-                        value = form.description,
-                        label = R.string.form_description,
-                        icon = Icons.Rounded.Description
-                    )
-
-                    Button(
-                        modifier = Modifier.align(Alignment.End),
-                        onClick = onConfirm
+            Box(
+                Modifier.padding(24.dp)
+            ) {
+                AnimatedContent(
+                    targetState = form.error.value
+                ) { error ->
+                    if(error == null) Column(
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
-                        Text(stringResource(confirmLabel))
-                    }
-                } else StatusMessage(
-                    title = stringResource(R.string.layout_error_title),
-                    body = error,
-                    icon = Icons.Rounded.NewReleases.painter(),
-                    iconShape = statusShape,
-                    animateIcon = true
-                )
+                        Text(
+                            modifier = Modifier.fillMaxWidth(),
+                            text = stringResource(title),
+                            style = MaterialTheme.typography.headlineMediumEmphasized,
+                            textAlign = TextAlign.Center
+                        )
+
+                        FormField(
+                            value = form.name,
+                            label = R.string.form_name,
+                            icon = Icons.AutoMirrored.Rounded.Label,
+                            singleLine = true
+                        )
+
+                        FormField(
+                            value = form.description,
+                            label = R.string.form_description,
+                            icon = Icons.Rounded.Description
+                        )
+
+                        Button(
+                            modifier = Modifier.align(Alignment.End),
+                            onClick = onConfirm
+                        ) {
+                            Text(stringResource(confirmLabel))
+                        }
+                    } else StatusMessage(
+                        title = stringResource(R.string.layout_error_title),
+                        body = error,
+                        icon = Icons.Rounded.NewReleases.painter()
+                    )
+                }
             }
         }
     }

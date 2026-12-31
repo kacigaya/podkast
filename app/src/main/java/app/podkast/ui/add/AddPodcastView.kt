@@ -47,7 +47,6 @@ import app.podkast.R
 import app.podkast.ui.component.common.Cover
 import app.podkast.ui.component.layout.DoneMessage
 import app.podkast.ui.component.layout.painter
-import app.podkast.ui.component.layout.statusShape
 import app.podkast.ui.helper.LocalDatabase
 import coil3.compose.AsyncImagePainter
 import coil3.toBitmap
@@ -177,6 +176,7 @@ fun AddPodcastView(
                         model = state.imageUrl,
                         modifier = Modifier.size(256.dp),
                         shape = MaterialTheme.shapes.extraLarge,
+                        elevation = 12.dp,
 
                         onState = { state ->
                             if(state is AsyncImagePainter.State.Success) {
@@ -268,8 +268,7 @@ fun AddPodcastView(
                 modifier = Modifier.fillMaxSize(),
                 title = stringResource(R.string.layout_error_title),
                 body = state.reason,
-                icon = Icons.Rounded.NewReleases.painter(),
-                iconShape = statusShape
+                icon = Icons.Rounded.NewReleases.painter()
             )
         }
     }

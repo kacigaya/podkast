@@ -54,7 +54,6 @@ import app.podkast.manager.PodcastManager
 import app.podkast.ui.component.button.BackButton
 import app.podkast.ui.component.layout.DoneMessage
 import app.podkast.ui.component.layout.painter
-import app.podkast.ui.component.layout.statusShape
 import app.podkast.ui.helper.LocalDatabase
 import kotlinx.coroutines.launch
 
@@ -124,8 +123,6 @@ fun OpmlImportingRoute(
                         title = stringResource(R.string.route_import_select_backup_file),
                         body = stringResource(R.string.route_import_select_backup_file_text_opml),
                         icon = Icons.Rounded.UploadFile.painter(),
-                        iconShape = statusShape,
-                        animateIcon = true,
                         actionLabel = stringResource(R.string.common_action_select_file),
                         onAction = { pickFileLauncher.launch(arrayOf("*/*")) }
                     )
@@ -135,7 +132,6 @@ fun OpmlImportingRoute(
                         title = stringResource(R.string.route_import_invalid_file),
                         body = "${stringResource(R.string.route_import_invalid_file_text_opml)}\n\n${state.reason}",
                         icon = Icons.Rounded.NewReleases.painter(),
-                        iconShape = statusShape,
                         actionLabel = stringResource(R.string.common_action_select_file),
                         onAction = { pickFileLauncher.launch(arrayOf("*/*")) }
                     )

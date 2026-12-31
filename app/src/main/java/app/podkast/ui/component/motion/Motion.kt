@@ -3,8 +3,16 @@ package app.podkast.ui.component.motion
 import android.os.Build
 import android.view.HapticFeedbackConstants
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -22,6 +30,8 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -29,9 +39,39 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import app.kit.theme.KitEasing
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.first
+
+private const val PAGE_MILLIS = 400
+private val pageSlide = tween<IntOffset>(PAGE_MILLIS, easing = KitEasing.EmphasizedDecelerate)
+private val pageStep = tween<Float>(PAGE_MILLIS, easing = KitEasing.EmphasizedDecelerate)
+
+/** A new page slides over the old page, which steps back. */
+internal val overEnter = slideInHorizontally(pageSlide) { it }
+internal val overExit = slideOutHorizontally(pageSlide) { it }
+internal val underEnter = slideInHorizontally(pageSlide) { -it / 8 } + scaleIn(pageStep, 0.94f) + fadeIn(pageStep, 0.6f)
+internal val underExit = slideOutHorizontally(pageSlide) { -it / 8 } + scaleOut(pageStep, 0.94f) + fadeOut(pageStep, 0.6f)
+
+/** Moves a page back while the [player] or a [sheet] opens above it. Both go from 0 to 1. */
+internal fun Modifier.stepBack(player: () -> Float, sheet: () -> Float) = graphicsLayer {
+    val behind = maxOf(player(), sheet())
+    scaleX = 1f - 0.08f * player() - 0.05f * sheet()
+    scaleY = scaleX
+    shape = RoundedCornerShape(36.dp * behind)
+    clip = behind > 0f
+}.drawWithContent {
+    drawContent()
+    drawRect(Color.Black, alpha = 0.35f * player())
+}
+
+/** Fades a cover that stands behind another cover into the [color] of the page. */
+internal fun Modifier.haze(shape: Shape, color: Color, amount: () -> Float) = drawWithContent {
+    drawContent()
+    drawOutline(shape.createOutline(size, layoutDirection, this), color, alpha = amount())
+}
 
 /** Waits while system animations are off. Returns true if it waited. */
 internal suspend fun awaitMotion(): Boolean {

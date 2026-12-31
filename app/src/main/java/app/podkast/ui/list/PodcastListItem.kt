@@ -41,7 +41,7 @@ fun PodcastListItem(
         ),
 
         leadingContent = {
-            Cover(podcast.imageUrl, Modifier.size(56.dp))
+            Cover(podcast.imageUrl, Modifier.size(56.dp), elevation = 6.dp, seedColor = podcast.imageSeedColor)
         },
         supportingContent = {
             Text(

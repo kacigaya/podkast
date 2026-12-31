@@ -7,19 +7,21 @@ import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -37,8 +39,8 @@ import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarBorder
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
@@ -54,29 +56,23 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.geometry.isSpecified
-import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.layout.findRootCoordinates
-import androidx.compose.ui.layout.layout
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -87,13 +83,13 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.lerp
 import androidx.graphics.shapes.Morph
 import androidx.media3.common.MediaItem
 import app.podkast.R
@@ -101,14 +97,14 @@ import app.podkast.manager.setFavorite
 import app.podkast.ui.component.common.Cover
 import app.podkast.ui.component.common.WithTooltip
 import app.podkast.ui.component.media.MediaPlayerViewModel
+import app.podkast.ui.component.motion.haze
 import app.podkast.ui.component.motion.popScale
 import app.podkast.ui.helper.LocalDatabase
 import app.podkast.ui.helper.formatPlayerTime
 import app.podkast.utils.getEpisodeId
 import app.podkast.utils.getOrigin
+import coil3.compose.AsyncImagePainter
 import kotlinx.coroutines.launch
-import kotlin.math.abs
-import kotlin.math.roundToInt
 
 private val ShortHeight = 420.dp
 
@@ -118,15 +114,9 @@ internal object PlayerCoverShape : Shape {
             .createOutline(size, layoutDirection, density)
 }
 
-/** The corners of the cover disappear while it grows from a card into the full width of the screen. */
-private class BleedShape(private val card: Float, private val full: Float) : Shape {
-    fun grown(size: Size): Float =
-        if(full > card) ((size.width - card) / (full - card)).coerceIn(0f, 1f) else 0f
-
-    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density) =
-        RoundedCornerShape(minOf(size.minDimension / 4, with(density) { 32.dp.toPx() }) * (1f - grown(size)))
-            .createOutline(size, layoutDirection, density)
-}
+private const val REST_SCALE = 0.92f
+private const val PEEK_COUNT = 2
+private val PeekStep = 17.dp
 
 @Composable
 internal fun NowPlaying(
@@ -173,7 +163,7 @@ internal fun NowPlaying(
     }
 }
 
-/** While an episode plays, the cover fills the top of a phone screen. It is a smaller card while playback rests. */
+/** The cover rises while an episode plays and sinks while playback rests. The next covers of the queue stand behind it. */
 @Composable
 private fun PlayerCover(
     vm: MediaPlayerViewModel,
@@ -183,25 +173,23 @@ private fun PlayerCover(
     cover: @Composable (MediaItem) -> Modifier,
     modifier: Modifier
 ) {
-    val runs = vm.isPlaying || vm.isBuffering
-    val spring = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
-    val rest = animateFloatAsState(if(runs) 1f else 0.86f, spring, label = "cover rest")
-    val bleed = animateFloatAsState(if(runs) 1f else 0f, spring, label = "cover bleed")
-
+    val rest = animateFloatAsState(
+        if(vm.isPlaying || vm.isBuffering) 1f else REST_SCALE,
+        MaterialTheme.motionScheme.defaultSpatialSpec(),
+        label = "cover rest"
+    )
     val transition = episodeTransition(vm, cover = true)
-    var origin by remember { mutableStateOf(Offset.Unspecified) }
-    var screen by remember { mutableIntStateOf(0) }
 
-    BoxWithConstraints(
-        modifier.onGloballyPositioned { box ->
-            val sheet = morph.sheet?.takeIf { it.isAttached } ?: return@onGloballyPositioned
-            origin = sheet.localPositionOf(box, Offset.Zero)
-            screen = box.findRootCoordinates().size.width
-        }
-    ) {
-        val side = minOf(480.dp, maxWidth, maxHeight)
-        val card = with(LocalDensity.current) { side.toPx() }
-        val shape = remember(card, screen) { BleedShape(card, screen.toFloat()) }
+    BoxWithConstraints(modifier.padding(top = PeekStep * PEEK_COUNT), contentAlignment = Alignment.TopCenter) {
+        val side = minOf(480.dp, maxWidth - 40.dp, maxHeight)
+
+        if(morph.coverLoaded) Box(
+            Modifier.size(side).graphicsLayer {
+                scaleX = rest.value
+                scaleY = rest.value
+                alpha = if(morph.hidden("cover")) 0f else 1f
+            }
+        ) { NextCovers(vm.upNext) { 1f } }
 
         AnimatedContent(
             item,
@@ -210,45 +198,50 @@ private fun PlayerCover(
             label = "cover"
         ) { page ->
             val shown = active && page.mediaId == item.mediaId
-            if(shown) SideEffect {
-                morph.coverScale = { rest.value }
-                morph.coverBleed = shape::grown
-            }
+            if(shown) SideEffect { morph.coverScale = { rest.value } }
 
             Cover(
                 page.mediaMetadata.artworkUri,
                 Modifier
-                    .layout { measurable, _ ->
-                        val cardPx = card.roundToInt()
-                        val start = origin
-                        val fits = start.isSpecified && screen > cardPx && start.x < 24.dp.toPx() &&
-                                abs(screen - (2 * start.x + cardPx)) < 2f
-                        val amount = if(fits) bleed.value.coerceAtLeast(0f) else 0f
-                        val size = (cardPx + (screen - cardPx) * amount).roundToInt().coerceAtLeast(cardPx)
-                        val placeable = measurable.measure(Constraints.fixed(size, size))
-
-                        layout(cardPx, cardPx) {
-                            if(fits) placeable.place(
-                                (-start.x * amount).roundToInt(),
-                                (-start.y * amount).roundToInt()
-                            ) else placeable.place(0, 0)
-                        }
-                    }
+                    .size(side)
                     .then(cover(page))
                     .morphSlot(morph, "cover", mini = false, active = shown)
                     .graphicsLayer {
                         scaleX = rest.value
                         scaleY = rest.value
-                        compositingStrategy =
-                            if(shape.grown(size) > 0f) CompositingStrategy.Offscreen else CompositingStrategy.Auto
-                    }
-                    .drawWithContent {
-                        drawContent()
-                        fadeLowerEdge(shape.grown(size))
+                        shape = PlayerCoverShape
+                        if(morph.coverLoaded)
+                            shadowElevation = lerp(1.dp, 12.dp, (rest.value - REST_SCALE) / (1f - REST_SCALE)).toPx()
                     },
-                shape = shape
+                shape = PlayerCoverShape,
+                onState = { if(shown) morph.coverLoaded = it is AsyncImagePainter.State.Success }
             )
         }
+    }
+}
+
+/** The next covers of the queue, each a step above the one in front of it. They come out with [amount], from 0 to 1. */
+@Composable
+internal fun NextCovers(upNext: List<MediaItem>, amount: () -> Float) {
+    val page = MaterialTheme.colorScheme.primaryContainer
+
+    for((index, next) in upNext.take(PEEK_COUNT).withIndex().reversed()) {
+        val behind = index + 1f
+
+        Cover(
+            next.mediaMetadata.artworkUri,
+            Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    scaleX = 1f - 0.1f * behind
+                    scaleY = scaleX
+                    transformOrigin = TransformOrigin(0.5f, 0f)
+                    translationY = -PeekStep.toPx() * behind * amount()
+                    alpha = amount()
+                }
+                .haze(PlayerCoverShape, page) { 0.3f * behind },
+            shape = PlayerCoverShape
+        )
     }
 }
 
@@ -261,16 +254,21 @@ private fun episodeTransition(
     val grow = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
     val fade = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
     val textShift = with(LocalDensity.current) { 48.dp.roundToPx() }
+    val peek = with(LocalDensity.current) { PeekStep.roundToPx() }
 
     return {
         val step = if(vm.upNext.firstOrNull()?.mediaId == initialState.mediaId) -1 else 1
-        val enter = slideInHorizontally(slide) { step * if(cover) it else textShift } + fadeIn(fade)
-        val exit = slideOutHorizontally(slide) { -step * if(cover) it else textShift } + fadeOut(fade)
 
-        when(cover) {
-            true -> enter + scaleIn(grow, 0.88f) togetherWith exit + scaleOut(grow, 0.88f)
-            false -> enter togetherWith exit
-        }.using(SizeTransform(clip = false))
+        when {
+            !cover -> slideInHorizontally(slide) { step * textShift } + fadeIn(fade) togetherWith
+                    slideOutHorizontally(slide) { -step * textShift } + fadeOut(fade)
+
+            step == 1 -> scaleIn(grow, 0.9f) + slideInVertically(slide) { -peek } togetherWith
+                    slideOutHorizontally(slide) { -it } + fadeOut(fade)
+
+            else -> slideInHorizontally(slide) { -it } + fadeIn(fade) togetherWith
+                    scaleOut(grow, 0.9f) + slideOutVertically(slide) { -peek }
+        }.apply { targetContentZIndex = vm.upNext.size.toFloat() }.using(SizeTransform(clip = false))
     }
 }
 
@@ -329,14 +327,9 @@ private fun EpisodeTitle(
 
         val moreLabel = stringResource(R.string.common_more_options)
         WithTooltip(moreLabel) {
-            FilledIconButton(
+            IconButton(
                 onClick = { onDialog(PlayerDialog.MORE) },
-                shapes = IconButtonDefaults.shapes(),
-                modifier = Modifier.size(48.dp),
-                colors = IconButtonDefaults.filledIconButtonColors(
-                    containerColor = content.copy(alpha = 0.16f),
-                    contentColor = content
-                )
+                shapes = IconButtonDefaults.shapes()
             ) {
                 Icon(Icons.Rounded.MoreVert, moreLabel)
             }
@@ -356,11 +349,6 @@ private fun FavoriteButton(episodeId: String) {
         if(isFavorite) R.string.common_action_remove_from_favorites else R.string.common_action_add_to_favorites
     )
 
-    val corner by animateDpAsState(
-        if(isFavorite) 16.dp else 24.dp,
-        MaterialTheme.motionScheme.defaultSpatialSpec(),
-        label = "favorite shape"
-    )
     val burst = remember(episodeId) { Animatable(0f) }
     val ring = remember(episodeId) { Animatable(1f) }
     val burstSpec = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
@@ -369,7 +357,7 @@ private fun FavoriteButton(episodeId: String) {
     val cookiePath = remember { Path() }
 
     WithTooltip(label) {
-        FilledIconButton(
+        IconButton(
             onClick = {
                 haptics.performHapticFeedback(if(isFavorite) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn)
 
@@ -383,7 +371,7 @@ private fun FavoriteButton(episodeId: String) {
 
                 scope.launch { db.setFavorite(episodeId, isPodcast = false, favorite = !isFavorite) }
             },
-            modifier = Modifier.size(48.dp).drawBehind {
+            modifier = Modifier.drawBehind {
                 val amount = burst.value
                 if(amount > 0f) {
                     cookiePath.rewind()
@@ -404,10 +392,8 @@ private fun FavoriteButton(episodeId: String) {
                     style = Stroke(3.dp.toPx() * (1f - spread))
                 )
             },
-            shape = RoundedCornerShape(corner),
-            colors = IconButtonDefaults.filledIconButtonColors(
-                containerColor = if(isFavorite) colors.primary else colors.onPrimaryContainer.copy(alpha = 0.16f),
-                contentColor = if(isFavorite) colors.onPrimary else colors.onPrimaryContainer
+            colors = IconButtonDefaults.iconButtonColors(
+                contentColor = if(isFavorite) colors.primary else colors.onPrimaryContainer
             )
         ) {
             val pop by popScale(isFavorite)

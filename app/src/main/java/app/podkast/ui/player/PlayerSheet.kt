@@ -251,7 +251,7 @@ fun PlayerSheet(
                 )
 
                 if(moving) SeekMorphLine(vm, morph)
-                if(moving) CoverMorph(morph, item)
+                if(moving) CoverMorph(vm, morph, item)
 
                 if(showFull) FullPlayer(
                     vm = vm,

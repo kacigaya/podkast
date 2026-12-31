@@ -338,6 +338,11 @@
         <item quantity="many">%1$d episodi</item>
         <item quantity="other">%1$d episodi</item>
     </plurals>
+    <plurals name="new_episode_count">
+        <item quantity="one">%1$d nuovo</item>
+        <item quantity="many">%1$d nuovi</item>
+        <item quantity="other">%1$d nuovi</item>
+    </plurals>
     <plurals name="licenses_components">
         <item quantity="one">%1$d componente</item>
         <item quantity="many">%1$d componenti</item>

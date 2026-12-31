@@ -14,7 +14,7 @@ fun BackButton(
     icon: ImageVector = Icons.AutoMirrored.Rounded.ArrowBack,
     onClick: () -> Unit
 ) {
-    BubbleButton(
+    TopBarButton(
         icon = icon,
         contentDescription = stringResource(R.string.common_action_back),
         onClick = onClick

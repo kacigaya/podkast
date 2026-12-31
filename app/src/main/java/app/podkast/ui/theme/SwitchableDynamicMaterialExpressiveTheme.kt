@@ -5,7 +5,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import com.materialkolor.DynamicMaterialExpressiveTheme
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun SwitchableDynamicMaterialExpressiveTheme(
     enable: Boolean,
@@ -13,11 +12,15 @@ fun SwitchableDynamicMaterialExpressiveTheme(
     content: @Composable () -> Unit
 ) {
     when(enable) {
-        true -> DynamicMaterialExpressiveTheme(
-            seedColor = seedColor,
-            content = content
-        )
-
+        true -> ArtworkTheme(seedColor, content = content)
         false -> content()
     }
 }
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun ArtworkTheme(
+    seedColor: Color,
+    animate: Boolean = false,
+    content: @Composable () -> Unit
+) = DynamicMaterialExpressiveTheme(seedColor = seedColor, animate = animate) { FlatTheme(content = content) }

@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.paging.compose.collectAsLazyPagingItems
 import app.podkast.R
+import app.podkast.ui.component.layout.OverPage
 import app.podkast.ui.helper.LocalDatabase
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
@@ -39,62 +40,64 @@ fun SaveToListBottomSheet(
 
     val lists = vm.lists.collectAsLazyPagingItems()
 
-    ModalBottomSheet(
-        onDismissRequest = {
-            onDismiss()
-        }
-    ) {
-        LazyColumn(
-            Modifier.fillMaxWidth(),
-            contentPadding = PaddingValues(24.dp),
-            verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
+    OverPage {
+        ModalBottomSheet(
+            onDismissRequest = {
+                onDismiss()
+            }
         ) {
-            items(lists.itemCount) { index ->
-                lists[index]?.let { item ->
-                    val systemList = item.list.systemList()
-                    if((systemList?.onlyEpisodes == true) && isPodcast) return@items
+            LazyColumn(
+                Modifier.fillMaxWidth(),
+                contentPadding = PaddingValues(24.dp),
+                verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
+            ) {
+                items(lists.itemCount) { index ->
+                    lists[index]?.let { item ->
+                        val systemList = item.list.systemList()
+                        if((systemList?.onlyEpisodes == true) && isPodcast) return@items
 
-                    SegmentedListItem(
-                        checked = item.contains,
-                        onCheckedChange = {
-                            vm.toggle(item)
-                        },
+                        SegmentedListItem(
+                            checked = item.contains,
+                            onCheckedChange = {
+                                vm.toggle(item)
+                            },
 
-                        leadingContent = {
-                            Checkbox(
-                                checked = item.contains,
-                                onCheckedChange = {
-                                    vm.toggle(item)
-                                }
-                            )
-                        },
-
-                        content = {
-                            Text(
-                                text = systemList?.label?.let { stringResource(it) }
-                                    ?: item.list.name
-                            )
-                        },
-                        supportingContent = {
-                            Text(
-                                text = stringResource(
-                                    R.string.template_elements,
-                                    item.list.itemCount
+                            leadingContent = {
+                                Checkbox(
+                                    checked = item.contains,
+                                    onCheckedChange = {
+                                        vm.toggle(item)
+                                    }
                                 )
+                            },
+
+                            content = {
+                                Text(
+                                    text = systemList?.label?.let { stringResource(it) }
+                                        ?: item.list.name
+                                )
+                            },
+                            supportingContent = {
+                                Text(
+                                    text = stringResource(
+                                        R.string.template_elements,
+                                        item.list.itemCount
+                                    )
+                                )
+                            },
+
+                            trailingContent = systemList?.icon?.let {
+                                {
+                                    Icon(it, "")
+                                }
+                            },
+
+                            shapes = ListItemDefaults.segmentedShapes(
+                                count = lists.itemCount,
+                                index = index,
                             )
-                        },
-
-                        trailingContent = systemList?.icon?.let {
-                            {
-                                Icon(it, "")
-                            }
-                        },
-
-                        shapes = ListItemDefaults.segmentedShapes(
-                            count = lists.itemCount,
-                            index = index,
                         )
-                    )
+                    }
                 }
             }
         }

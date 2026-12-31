@@ -1,30 +1,22 @@
 package app.podkast.ui.home
 
-import androidx.compose.foundation.gestures.snapping.SnapPosition
-import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Explore
-import androidx.compose.material.icons.rounded.Podcasts
 import androidx.compose.material.icons.rounded.RssFeed
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.UploadFile
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -35,23 +27,25 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
-import androidx.paging.compose.itemKey
 import app.kit.ui.ActionSheet
 import app.kit.ui.SheetAction
 import app.kit.ui.StatusMessage
 import app.podkast.R
 import app.podkast.api.db.model.episode.PodcastEpisodeBundle
 import app.podkast.api.db.model.episode.PodcastEpisodeModel
-import app.podkast.ui.component.button.BubbleButton
+import app.podkast.ui.component.button.TopBarButton
 import app.podkast.ui.component.layout.FloatingMediaPlayerSpacer
+import app.podkast.ui.component.layout.OverPage
 import app.podkast.ui.component.layout.painter
-import app.podkast.ui.component.layout.statusShape
 import app.podkast.ui.component.podcast.PodcastCard
 import app.podkast.ui.component.podcast.SubscriptionCard
 import app.podkast.ui.downloads.DownloadsViewModel
@@ -127,23 +121,27 @@ fun HomeRoute(
             TopAppBar(
                 scrollBehavior = scrollBehavior,
                 title = {
-                    Text(
-                        when(useAlternativeBranding.value) {
-                            false -> stringResource(R.string.app_name)
-                            true -> stringResource(R.string.app_name_alternative)
+                    Icon(
+                        painterResource(R.drawable.ic_notification_icon),
+                        stringResource(
+                            if(useAlternativeBranding.value) R.string.app_name_alternative else R.string.app_name
+                        ),
+                        Modifier.offset(x = (-6).dp).size(40.dp).graphicsLayer {
+                            scaleX = 1f - 0.18f * scrollBehavior.state.overlappedFraction
+                            scaleY = scaleX
+                            transformOrigin = TransformOrigin(0f, 0.5f)
                         },
-                        style = MaterialTheme.typography.headlineMediumEmphasized
+                        tint = MaterialTheme.colorScheme.primary
                     )
                 },
                 actions = {
-                    FilledTonalIconButton(
-                        shapes = IconButtonDefaults.shapes(),
+                    TopBarButton(
+                        icon = Icons.Rounded.Add,
+                        contentDescription = stringResource(R.string.route_add_podcast),
                         onClick = { showAddMenu = true }
-                    ) {
-                        Icon(Icons.Rounded.Add, stringResource(R.string.route_add_podcast))
-                    }
+                    )
 
-                    BubbleButton(
+                    TopBarButton(
                         icon = Icons.Rounded.Settings,
                         contentDescription = stringResource(R.string.route_settings),
                         onClick = onSettings
@@ -167,9 +165,7 @@ fun HomeRoute(
                         modifier = Modifier.fillMaxSize(),
                         title = stringResource(R.string.route_home_empty_title),
                         body = stringResource(R.string.route_home_empty_text),
-                        icon = Icons.Rounded.Podcasts.painter(),
-                        iconShape = statusShape,
-                        animateIcon = true,
+                        icon = painterResource(R.drawable.ic_notification_icon),
                         actionLabel = stringResource(R.string.route_discover),
                         onAction = onClickDiscover
                     )
@@ -182,36 +178,11 @@ fun HomeRoute(
                     if(continuePlayingPager.itemCount > 0) item(
                         key = "CONTINUE_PLAYING"
                     ) {
-                        val rowState = rememberLazyListState()
-
                         Section(
                             modifier = Modifier.animateItem(),
                             title = stringResource(R.string.route_continue_playing),
                             onShowAll = onClickContinuePlaying
-                        ) {
-                            LazyRow(
-                                state = rowState,
-                                contentPadding = PaddingValues(horizontal = 16.dp),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                flingBehavior = rememberSnapFlingBehavior(rowState, SnapPosition.Start)
-                            ) {
-                                items(
-                                    continuePlayingPager.itemCount,
-                                    key = continuePlayingPager.itemKey { it.episode.id }
-                                ) {
-                                    val item = continuePlayingPager[it] ?: return@items
-
-                                    ContinuePlayingCard(
-                                        bundle = item.toPodcastEpisodeBundle(),
-                                        modifier = Modifier
-                                            .animateItem()
-                                            .widthIn(max = 380.dp)
-                                            .fillParentMaxWidth(if(continuePlayingPager.itemCount == 1) 1f else 0.9f),
-                                        onClick = { onClickEpisode(item.episode) }
-                                    )
-                                }
-                            }
-                        }
+                        ) { ContinuePlayingDeck(continuePlayingPager, onClickEpisode) }
                     }
 
                     if(newEpisodesPager.itemCount > 0) item(
@@ -287,27 +258,29 @@ fun HomeRoute(
         }
     }
 
-    if(showAddMenu) ActionSheet(
-        title = stringResource(R.string.route_add_podcast),
-        actions = listOfNotNull(
-            SheetAction(
-                stringResource(R.string.route_discover),
-                Icons.Rounded.Explore.painter(),
-                onClick = onClickDiscover
-            ).takeUnless { disableApplePodcastsApi },
-            SheetAction(
-                stringResource(R.string.common_rss_feed_address),
-                Icons.Rounded.RssFeed.painter(),
-                onClick = onClickAddPodcast
+    if(showAddMenu) OverPage {
+        ActionSheet(
+            title = stringResource(R.string.route_add_podcast),
+            actions = listOfNotNull(
+                SheetAction(
+                    stringResource(R.string.route_discover),
+                    Icons.Rounded.Explore.painter(),
+                    onClick = onClickDiscover
+                ).takeUnless { disableApplePodcastsApi },
+                SheetAction(
+                    stringResource(R.string.common_rss_feed_address),
+                    Icons.Rounded.RssFeed.painter(),
+                    onClick = onClickAddPodcast
+                ),
+                SheetAction(
+                    stringResource(R.string.route_import_ompl),
+                    Icons.Rounded.UploadFile.painter(),
+                    onClick = onClickImport
+                )
             ),
-            SheetAction(
-                stringResource(R.string.route_import_ompl),
-                Icons.Rounded.UploadFile.painter(),
-                onClick = onClickImport
-            )
-        ),
-        onDismiss = { showAddMenu = false }
-    )
+            onDismiss = { showAddMenu = false }
+        )
+    }
 }
 
 @Composable

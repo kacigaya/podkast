@@ -18,9 +18,6 @@ import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.NewReleases
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -42,6 +39,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.paging.compose.collectAsLazyPagingItems
 import app.podkast.R
 import app.podkast.api.db.model.episode.PodcastEpisodeModel
+import app.podkast.ui.component.button.TopBarButton
 import app.podkast.ui.component.layout.FloatingMediaPlayerSpacer
 import app.podkast.ui.downloads.DownloadsViewModel
 import app.podkast.ui.helper.LocalDatabase
@@ -107,11 +105,11 @@ fun LibraryRoute(
                 rememberLazyListState()
             },
             modifier = Modifier.padding(inset),
-            contentPadding = PaddingValues(16.dp),
+            contentPadding = PaddingValues(vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
         ) {
             item(key = "TILES") {
-                BoxWithConstraints {
+                BoxWithConstraints(Modifier.padding(horizontal = 16.dp)) {
                     val tiles = listOf<@Composable (Modifier) -> Unit>(
                         {
                             LibraryTile(
@@ -120,6 +118,7 @@ fun LibraryRoute(
                                     episodeCount(downloadsPager.itemCount),
                                     formatFileSize(totalSize).takeIf { totalSize > 0 }
                                 ).joinToString(" · "),
+                                covers = downloadsPager.itemSnapshotList.items.map { it.episode.imageUrl },
                                 icon = Icons.Rounded.Download,
                                 modifier = it,
                                 onClick = onClickDownloads
@@ -129,6 +128,7 @@ fun LibraryRoute(
                             LibraryTile(
                                 title = stringResource(R.string.route_history),
                                 summary = episodeCount(historyPager.itemCount),
+                                covers = historyPager.itemSnapshotList.items.map { it.episode.imageUrl },
                                 icon = Icons.Rounded.History,
                                 modifier = it,
                                 onClick = onClickHistory
@@ -138,6 +138,7 @@ fun LibraryRoute(
                             LibraryTile(
                                 title = stringResource(R.string.route_continue_playing),
                                 summary = episodeCount(continuePlayingPager.itemCount),
+                                covers = continuePlayingPager.itemSnapshotList.items.map { it.episode.imageUrl },
                                 icon = Icons.Rounded.PlayArrow,
                                 modifier = it,
                                 onClick = onClickContinuePlaying
@@ -147,6 +148,7 @@ fun LibraryRoute(
                             LibraryTile(
                                 title = stringResource(R.string.route_new_episodes),
                                 summary = episodeCount(newEpisodesPager.itemCount),
+                                covers = newEpisodesPager.itemSnapshotList.items.map { it.episode.imageUrl },
                                 icon = Icons.Rounded.NewReleases,
                                 modifier = it,
                                 onClick = onClickNewEpisodes
@@ -171,7 +173,7 @@ fun LibraryRoute(
 
             item(key = "LISTS") {
                 Row(
-                    Modifier.padding(top = 16.dp, bottom = 8.dp),
+                    Modifier.padding(start = 16.dp, top = 16.dp, end = 8.dp, bottom = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
@@ -180,12 +182,11 @@ fun LibraryRoute(
                         style = MaterialTheme.typography.titleLargeEmphasized
                     )
 
-                    FilledTonalIconButton(
-                        onClick = { vm.showListCreateBottomSheet.value = true },
-                        shapes = IconButtonDefaults.shapes()
-                    ) {
-                        Icon(Icons.Rounded.Add, stringResource(R.string.dialog_create_new_list_title))
-                    }
+                    TopBarButton(
+                        icon = Icons.Rounded.Add,
+                        contentDescription = stringResource(R.string.dialog_create_new_list_title),
+                        onClick = { vm.showListCreateBottomSheet.value = true }
+                    )
                 }
             }
 

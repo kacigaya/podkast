@@ -23,7 +23,7 @@ import app.podkast.ui.component.common.Cover
 fun PodcastCard(
     modifier: Modifier = Modifier,
     podcast: PodcastModel,
-    badge: @Composable () -> Unit = { },
+    supporting: String? = null,
     onClick: () -> Unit
 ) {
     Box(modifier, contentAlignment = Alignment.TopCenter) {
@@ -35,21 +35,29 @@ fun PodcastCard(
                 .width(96.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Box {
-                Cover(podcast.imageUrl, Modifier.size(96.dp), MaterialTheme.shapes.largeIncreased)
-
-                Box(Modifier.align(Alignment.TopEnd).padding(6.dp)) {
-                    badge()
-                }
-            }
-
-            Text(
-                text = podcast.fetchTitle(),
-                modifier = Modifier.fillMaxWidth(),
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.titleSmallEmphasized
+            Cover(
+                podcast.imageUrl,
+                Modifier.size(96.dp),
+                MaterialTheme.shapes.largeIncreased,
+                elevation = 8.dp,
+                seedColor = podcast.imageSeedColor
             )
+
+            Column {
+                Text(
+                    text = podcast.fetchTitle(),
+                    modifier = Modifier.fillMaxWidth(),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.titleSmallEmphasized
+                )
+
+                if(supporting != null) Text(
+                    supporting,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
         }
     }
 }

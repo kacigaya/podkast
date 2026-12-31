@@ -23,6 +23,7 @@ import app.kit.theme.Space
 import app.kit.ui.Choice
 import app.kit.ui.ChoiceButtons
 import app.podkast.R
+import app.podkast.ui.component.layout.OverPage
 import app.podkast.ui.component.media.MediaPlayerViewModel
 import app.podkast.ui.helper.formatSpeed
 import kotlin.math.roundToInt
@@ -39,33 +40,35 @@ internal fun SpeedSheet(vm: MediaPlayerViewModel, onDismiss: () -> Unit) {
     val slider = remember { SliderState(vm.speed, 0, 0.25f..4f) }
     LaunchedEffect(vm.speed) { if(!slider.isDragging) slider.value = vm.speed }
 
-    ModalBottomSheet(onDismissRequest = onDismiss) {
-        Column(
-            Modifier.fillMaxWidth().padding(start = Space.S16, end = Space.S16, bottom = Space.S24),
-            verticalArrangement = Arrangement.spacedBy(Space.S16),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(label, style = MaterialTheme.typography.titleLargeEmphasized)
-            Text(formatSpeed(roundSpeed(slider.value)), style = MaterialTheme.typography.displayLargeEmphasized)
+    OverPage {
+        ModalBottomSheet(onDismissRequest = onDismiss) {
+            Column(
+                Modifier.fillMaxWidth().padding(start = Space.S16, end = Space.S16, bottom = Space.S24),
+                verticalArrangement = Arrangement.spacedBy(Space.S16),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(label, style = MaterialTheme.typography.titleLargeEmphasized)
+                Text(formatSpeed(roundSpeed(slider.value)), style = MaterialTheme.typography.displayLargeEmphasized)
 
-            Slider(
-                state = slider,
-                onValueChange = {
-                    slider.value = it
-                    vm.setPlaybackSpeed(roundSpeed(it))
-                },
-                modifier = Modifier.semantics {
-                    contentDescription = label
-                    stateDescription = formatSpeed(roundSpeed(slider.value))
-                }
-            )
+                Slider(
+                    state = slider,
+                    onValueChange = {
+                        slider.value = it
+                        vm.setPlaybackSpeed(roundSpeed(it))
+                    },
+                    modifier = Modifier.semantics {
+                        contentDescription = label
+                        stateDescription = formatSpeed(roundSpeed(slider.value))
+                    }
+                )
 
-            ChoiceButtons(
-                choices = Presets.map { Choice(formatSpeed(it)) },
-                selected = Presets.indexOf(vm.speed),
-                onSelect = { vm.setPlaybackSpeed(Presets[it]) },
-                modifier = Modifier.fillMaxWidth()
-            )
+                ChoiceButtons(
+                    choices = Presets.map { Choice(formatSpeed(it)) },
+                    selected = Presets.indexOf(vm.speed),
+                    onSelect = { vm.setPlaybackSpeed(Presets[it]) },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
         }
     }
 }

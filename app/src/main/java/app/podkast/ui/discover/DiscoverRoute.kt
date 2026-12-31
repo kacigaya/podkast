@@ -11,27 +11,24 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.NewReleases
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.runtime.Composable
@@ -47,6 +44,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.kit.theme.Space
 import app.kit.ui.Banner
@@ -55,7 +53,6 @@ import app.podkast.R
 import app.podkast.ui.component.common.PodkastSnackbarHost
 import app.podkast.ui.component.layout.FloatingMediaPlayerSpacer
 import app.podkast.ui.component.layout.painter
-import app.podkast.ui.component.layout.statusShape
 import app.podkast.ui.helper.LocalDatabase
 import app.podkast.ui.helper.LocalSettingsRepository
 import app.podkast.ui.helper.rememberOnline
@@ -92,16 +89,10 @@ fun DiscoverRoute(
     val snackbarHostState = remember { SnackbarHostState() }
     val failed = stringResource(R.string.layout_error_title)
 
-    val chipsState = rememberLazyListState()
-
     val textFieldState = rememberTextFieldState()
     val searchBarState = rememberSearchBarState()
 
     val pagerState = rememberPagerState { Topics.entries.size }
-
-    LaunchedEffect(pagerState.currentPage) {
-        chipsState.animateScrollToItem((pagerState.currentPage - 1).coerceAtLeast(0))
-    }
 
     val online by rememberOnline()
 
@@ -158,21 +149,18 @@ fun DiscoverRoute(
                 )
             }
 
-            LazyRow(
-                state = chipsState,
-                contentPadding = PaddingValues(horizontal = Space.S16),
-                horizontalArrangement = Arrangement.spacedBy(Space.S8)
+            PrimaryScrollableTabRow(
+                selectedTabIndex = pagerState.currentPage,
+                edgePadding = Space.S8,
+                minTabWidth = 0.dp,
+                divider = { }
             ) {
-                itemsIndexed(Topics.entries) { index, topic ->
-                    val selected = pagerState.currentPage == index
-
-                    FilterChip(
-                        selected = selected,
+                Topics.entries.forEachIndexed { index, topic ->
+                    Tab(
+                        selected = pagerState.currentPage == index,
                         onClick = { scope.launch { pagerState.animateScrollToPage(index) } },
-                        label = { Text(stringResource(topic.label)) },
-                        leadingIcon = if(selected) {
-                            { Icon(Icons.Rounded.Check, null, Modifier.size(FilterChipDefaults.IconSize)) }
-                        } else null
+                        text = { Text(stringResource(topic.label)) },
+                        unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -196,23 +184,30 @@ fun DiscoverRoute(
                         is State.Loading -> PodcastListSkeleton()
 
                         is State.Done -> LazyColumn(
-                            contentPadding = PaddingValues(Space.S16),
+                            contentPadding = PaddingValues(vertical = Space.S16),
                             verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
                         ) {
                             item {
                                 Text(
                                     stringResource(R.string.route_discover_top, countryName(state.countryCode)),
-                                    Modifier.padding(bottom = Space.S12).semantics { heading() },
+                                    Modifier.padding(start = Space.S16, end = Space.S16, bottom = Space.S12).semantics { heading() },
                                     style = MaterialTheme.typography.titleLargeEmphasized
                                 )
                             }
 
-                            itemsIndexed(state.result, key = { _, item -> item.fetchUrl }) { position, item ->
+                            item(key = "TOP") {
+                                PodcastTopRow(state.result.take(TOP_COUNT)) { item ->
+                                    subscribed.find(item::isSameAs)?.let { onClickPodcast(it.origin) }
+                                        ?: vm.clickPodcastPreview(item)
+                                }
+                            }
+
+                            itemsIndexed(state.result.drop(TOP_COUNT), key = { _, item -> item.fetchUrl }) { position, item ->
                                 PodcastPreviewRow(
                                     preview = item,
                                     index = position,
-                                    count = state.result.size,
-                                    ranked = true,
+                                    count = state.result.size - TOP_COUNT,
+                                    rank = position + TOP_COUNT + 1,
                                     pending = item in vm.subscriber.pending,
                                     onOpenSubscribed = subscribed.find(item::isSameAs)?.let { podcast ->
                                         { onClickPodcast(podcast.origin) }
@@ -245,8 +240,6 @@ fun DiscoverRoute(
                             title = stringResource(R.string.layout_error_title),
                             body = state.error,
                             icon = Icons.Rounded.NewReleases.painter(),
-                            iconShape = statusShape,
-                            animateIcon = true,
                             actionLabel = stringResource(R.string.common_action_try_again),
                             onAction = { vm.retry(discoverCountryCode.value, index) }
                         )
@@ -275,5 +268,7 @@ fun DiscoverRoute(
         }
     )
 }
+
+private const val TOP_COUNT = 3
 
 private fun countryName(code: String): String = Locale.Builder().setRegion(code).build().displayCountry

@@ -22,7 +22,6 @@ import androidx.compose.material3.ExpandedFullScreenContainedSearchBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.SearchBarState
 import androidx.compose.material3.SearchBarValue
 import androidx.compose.material3.SnackbarHost
@@ -35,15 +34,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.kit.theme.Space
 import app.kit.ui.StatusMessage
 import app.podkast.R
 import app.podkast.ui.component.common.CommonSearchInputField
+import app.podkast.ui.component.common.plainSearchColors
 import app.podkast.ui.component.layout.painter
-import app.podkast.ui.component.layout.statusShape
 import app.podkast.ui.helper.LocalDatabase
 import kotlinx.coroutines.launch
 
@@ -65,13 +66,13 @@ fun DiscoverSearch(
 
     val vm = viewModel(key = countryCode) { DiscoverSearchViewModel(countryCode, db) }
 
-    val appBarWithSearchColors = SearchBarDefaults.appBarWithSearchColors(
-        searchBarColors = SearchBarDefaults.containedColors(state = searchBarState)
-    )
+    val colors = plainSearchColors()
 
     AppBarWithSearch(
         state = searchBarState,
-        colors = appBarWithSearchColors,
+        shape = RectangleShape,
+        colors = colors,
+        contentPadding = PaddingValues(horizontal = 8.dp),
         inputField = {
             CommonSearchInputField(
                 enabled = searchBarState.currentValue == SearchBarValue.Expanded,
@@ -94,7 +95,7 @@ fun DiscoverSearch(
                 onSearch = { vm.search(it) }
             )
         },
-        colors = appBarWithSearchColors.searchBarColors,
+        colors = colors.searchBarColors,
     ) {
         Box(
             Modifier.fillMaxSize()
@@ -142,9 +143,7 @@ private fun BoxScope.SearchContent(
                     modifier = Modifier.fillMaxSize(),
                     title = stringResource(R.string.route_discover_search_title),
                     body = stringResource(R.string.route_discover_search_text),
-                    icon = Icons.Rounded.Explore.painter(),
-                    iconShape = statusShape,
-                    animateIcon = true
+                    icon = Icons.Rounded.Explore.painter()
                 )
             }
 
@@ -157,16 +156,14 @@ private fun BoxScope.SearchContent(
                     modifier = Modifier.fillMaxSize(),
                     title = stringResource(R.string.route_discover_search_empty_title),
                     body = stringResource(R.string.route_discover_search_empty_text),
-                    icon = Icons.Rounded.SearchOff.painter(),
-                    iconShape = statusShape,
-                    animateIcon = true
+                    icon = Icons.Rounded.SearchOff.painter()
                 )
             }
 
             is DiscoverSearchState.Done -> {
                 LazyColumn(
                     state = vm.listState,
-                    contentPadding = PaddingValues(Space.S16),
+                    contentPadding = PaddingValues(vertical = Space.S8),
                     verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
                 ) {
                     itemsIndexed(state.result) { index, item ->
@@ -203,9 +200,7 @@ private fun BoxScope.SearchContent(
                     modifier = Modifier.fillMaxSize(),
                     title = stringResource(R.string.layout_error_title),
                     body = state.error,
-                    icon = Icons.Rounded.NewReleases.painter(),
-                    iconShape = statusShape,
-                    animateIcon = true
+                    icon = Icons.Rounded.NewReleases.painter()
                 )
             }
         }
