@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.material3.FloatingToolbarDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -26,6 +27,7 @@ import androidx.compose.material3.WideNavigationRailItem
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -45,6 +47,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Constraints
@@ -54,6 +57,7 @@ import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.util.lerp
 import app.podkast.ui.component.layout.LocalFloatingMediaPlayerHeight
 import app.podkast.ui.component.layout.LocalOpenSheets
+import app.podkast.ui.component.layout.LocalPlayerCoversStatusBar
 import app.podkast.ui.component.layout.isWideWindow
 import app.podkast.ui.component.media.MediaPlayerViewModel
 import app.podkast.ui.component.motion.stepBack
@@ -128,6 +132,10 @@ fun AppScaffold(
 
     var navWidth by remember { mutableIntStateOf(0) }
     var slot by remember { mutableStateOf<Rect?>(null) }
+    val statusBar = WindowInsets.statusBars.getTop(LocalDensity.current)
+    val coversStatusBar by remember(statusBar) {
+        derivedStateOf { slot?.let { it.top * (1f - progress.value) <= statusBar / 2f } == true }
+    }
 
     Surface(Modifier.fillMaxSize()) {
         Row(
@@ -164,6 +172,7 @@ fun AppScaffold(
                     CompositionLocalProvider(
                         LocalFloatingMediaPlayerHeight provides
                                 (barHeight * (1f - navAway) + playerSpace * (1f - playerAway)).coerceAtLeast(0.dp),
+                        LocalPlayerCoversStatusBar provides coversStatusBar,
                         content = content
                     )
                 }

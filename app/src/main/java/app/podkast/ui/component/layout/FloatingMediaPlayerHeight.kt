@@ -9,6 +9,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 val LocalFloatingMediaPlayerHeight = compositionLocalOf { 0.dp }
+val LocalPlayerCoversStatusBar = compositionLocalOf { false }
 
 @Composable
 fun FloatingMediaPlayerSpacer(

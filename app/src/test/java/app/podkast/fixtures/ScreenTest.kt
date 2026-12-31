@@ -149,7 +149,14 @@ abstract class ScreenTest {
         PodkastTheme(ThemeMode.Light) { Surface { content() } }
     }
 
-    protected fun showPlayer(playing: Boolean = false) = showPage {
+    protected fun showPlayer(
+        playing: Boolean = false,
+        page: @Composable () -> Unit = {
+            LazyColumn(Modifier.fillMaxSize()) {
+                items(60) { Text("Row $it", Modifier.fillMaxWidth().padding(16.dp)) }
+            }
+        }
+    ) = showPage {
         val vm = viewModel<MediaPlayerViewModel>()
         var open by remember { mutableStateOf(false) }
 
@@ -176,12 +183,9 @@ abstract class ScreenTest {
             onOpenChange = { open = it },
             onSelectTab = { },
             onOpenEpisode = { _, _ -> },
-            onOpenPodcast = { }
-        ) {
-            LazyColumn(Modifier.fillMaxSize()) {
-                items(60) { Text("Row $it", Modifier.fillMaxWidth().padding(16.dp)) }
-            }
-        }
+            onOpenPodcast = { },
+            content = page
+        )
     }
 
     protected fun waitFor(text: String) = rule.waitUntilAtLeastOneExists(hasText(text), 10_000)

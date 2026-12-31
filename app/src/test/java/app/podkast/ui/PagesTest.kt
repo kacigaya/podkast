@@ -146,7 +146,7 @@ class PagesTest : ScreenTest() {
 
         check("podcast-episodes", "Episode number 0") {
             CompositionLocalProvider(LocalActivity provides activity) {
-                PodcastDetailView(podcast, playerOpen = false, onBack = { }, onClickEpisode = { })
+                PodcastDetailView(podcast, onBack = { }, onClickEpisode = { })
             }
         }
 
