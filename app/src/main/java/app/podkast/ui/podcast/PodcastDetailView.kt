@@ -448,7 +448,6 @@ private fun SubscriptionToggle(
     }
 }
 
-/** The icons of the status bar are light while a dark shade is behind them. */
 @Composable
 private fun LightStatusIcons(on: Boolean) {
     val window = LocalActivity.current?.window ?: return

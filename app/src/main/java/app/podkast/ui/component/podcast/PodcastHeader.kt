@@ -55,7 +55,6 @@ import coil3.compose.AsyncImagePainter
 private const val COVER_SHARE = 0.38f
 private val SheetCorner = 32.dp
 
-/** Follows the cover of [podcastHeader], so that the top bar above it stays readable. */
 class PodcastHeaderState(list: LazyListState) {
     var list by mutableStateOf(list)
     internal var loaded by mutableStateOf(false)
@@ -66,7 +65,6 @@ class PodcastHeaderState(list: LazyListState) {
 
     private val passed by derivedStateOf { scrolled >= end }
 
-    /** True while the top bar is above a loaded cover, which has a dark shade there. */
     val onCover: Boolean get() = loaded && !passed
 
     @OptIn(ExperimentalMaterial3Api::class)
@@ -92,7 +90,7 @@ private val coverShade = Brush.verticalGradient(
 )
 private val sheetShade = Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.4f)))
 
-/** The cover over the full width, with the title on a sheet that rises over it. The cover moves at half speed. */
+/** The cover over the full width, with the title on a sheet that covers its lower edge. */
 fun LazyListScope.podcastHeader(
     state: PodcastHeaderState,
     imageUrl: String,

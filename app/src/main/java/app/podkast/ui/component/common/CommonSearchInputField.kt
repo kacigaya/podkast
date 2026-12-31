@@ -27,7 +27,6 @@ import androidx.compose.ui.unit.dp
 import app.podkast.R
 import kotlinx.coroutines.launch
 
-/** A search bar with the color of the page. [CommonSearchInputField] draws a line below its text. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun plainSearchColors(): AppBarWithSearchColors {

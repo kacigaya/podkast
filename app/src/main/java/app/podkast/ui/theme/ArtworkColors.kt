@@ -44,10 +44,11 @@ fun artworkScheme(seed: Color, base: ColorScheme): ColorScheme = when(base.isDar
     )
 }
 
-/** A podcast has the seed 0 or -1 until its artwork is analyzed. */
 fun artworkSeed(seedColor: Int?): Color? = seedColor?.takeUnless { it == 0 || it == -1 }?.let(::Color)
 
-/** The app colors with the accents of an artwork. */
+/**
+ * The app colors with the accents of an artwork. A podcast has the seed 0 or -1 until its artwork is analyzed.
+ */
 @Composable
 fun rememberArtworkScheme(seedColor: Int?): ColorScheme {
     val enabled by LocalSettingsRepository.current.appearance.enableArtworkColors.collectAsState(true)

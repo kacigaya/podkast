@@ -40,7 +40,6 @@ fun PodkastTheme(
     }
 }
 
-/** Rows, tiles and top bars take the color of the [page], so only covers, bars and sheets stand out. */
 @Composable
 fun FlatTheme(
     page: Color = MaterialTheme.colorScheme.surface,

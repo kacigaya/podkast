@@ -29,7 +29,6 @@ import coil3.compose.AsyncImagePainter
 
 private val rim = Brush.verticalGradient(0f to Color.White.copy(alpha = 0.35f), 0.12f to Color.Transparent)
 
-/** The app logo stands in for a cover that is not there. [seedColor] tints the shadow of a cover with [elevation]. */
 @Composable
 fun Cover(
     model: Any?,

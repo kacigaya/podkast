@@ -159,7 +159,6 @@ fun AboutRoute(
     }
 }
 
-/** The logo without a tile. Its own outline casts the shadow, which is not blurred before Android 12. */
 @Composable
 private fun Logo() = Box(Modifier.padding(vertical = Space.S16)) {
     val logo = painterResource(R.drawable.ic_notification_icon)

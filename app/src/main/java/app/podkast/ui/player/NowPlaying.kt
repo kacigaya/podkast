@@ -163,7 +163,6 @@ internal fun NowPlaying(
     }
 }
 
-/** The cover rises while an episode plays and sinks while playback rests. The next covers of the queue stand behind it. */
 @Composable
 private fun PlayerCover(
     vm: MediaPlayerViewModel,
@@ -220,7 +219,6 @@ private fun PlayerCover(
     }
 }
 
-/** The next covers of the queue, each a step above the one in front of it. They come out with [amount], from 0 to 1. */
 @Composable
 internal fun NextCovers(upNext: List<MediaItem>, amount: () -> Float) {
     val page = MaterialTheme.colorScheme.primaryContainer

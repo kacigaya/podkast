@@ -59,7 +59,6 @@ class TestApp : App() {
         super.onCreate()
     }
 
-    /** Loads images on the thread of the interface, so a test can wait for them. */
     override fun newImageLoader(context: Context) = ImageLoader.Builder(context)
         .interceptorCoroutineContext(EmptyCoroutineContext)
         .fetcherCoroutineContext(EmptyCoroutineContext)
@@ -81,7 +80,6 @@ abstract class ScreenTest {
         .allowMainThreadQueries()
         .build()
 
-    /** The cover of each sample episode. The podcast has the first one. */
     protected open val covers: List<String> get() = emptyList()
 
     protected val podcast = PodcastModel(
@@ -126,7 +124,6 @@ abstract class ScreenTest {
         }
     }
 
-    /** Three covers for a test that overrides [covers]. */
     protected fun sampleCovers() = listOf(0xFF0E3A53 to 0xFFF3E3B3, 0xFFD9482B to 0xFFFFF8EC, 0xFF1F5B41 to 0xFFE9B44C)
         .mapIndexed { index, (back, front) ->
             val bitmap = Bitmap.createBitmap(400, 400, Bitmap.Config.ARGB_8888)

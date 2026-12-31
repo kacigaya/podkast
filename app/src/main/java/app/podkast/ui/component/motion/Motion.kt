@@ -49,13 +49,11 @@ private const val PAGE_MILLIS = 400
 private val pageSlide = tween<IntOffset>(PAGE_MILLIS, easing = KitEasing.EmphasizedDecelerate)
 private val pageStep = tween<Float>(PAGE_MILLIS, easing = KitEasing.EmphasizedDecelerate)
 
-/** A new page slides over the old page, which steps back. */
 internal val overEnter = slideInHorizontally(pageSlide) { it }
 internal val overExit = slideOutHorizontally(pageSlide) { it }
 internal val underEnter = slideInHorizontally(pageSlide) { -it / 8 } + scaleIn(pageStep, 0.94f) + fadeIn(pageStep, 0.6f)
 internal val underExit = slideOutHorizontally(pageSlide) { -it / 8 } + scaleOut(pageStep, 0.94f) + fadeOut(pageStep, 0.6f)
 
-/** Moves a page back while the [player] or a [sheet] opens above it. Both go from 0 to 1. */
 internal fun Modifier.stepBack(player: () -> Float, sheet: () -> Float) = graphicsLayer {
     val behind = maxOf(player(), sheet())
     scaleX = 1f - 0.08f * player() - 0.05f * sheet()
@@ -67,7 +65,6 @@ internal fun Modifier.stepBack(player: () -> Float, sheet: () -> Float) = graphi
     drawRect(Color.Black, alpha = 0.35f * player())
 }
 
-/** Fades a cover that stands behind another cover into the [color] of the page. */
 internal fun Modifier.haze(shape: Shape, color: Color, amount: () -> Float) = drawWithContent {
     drawContent()
     drawOutline(shape.createOutline(size, layoutDirection, this), color, alpha = amount())

@@ -14,7 +14,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-/** Up to three covers of [side] behind each other, or [icon] if there is none. */
 @Composable
 fun CoverStack(
     urls: List<String?>,

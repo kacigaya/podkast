@@ -110,7 +110,6 @@ fun PodcastPreviewRow(
     }
 }
 
-/** The first podcasts of a chart. Each cover stands in front of its rank. */
 @Composable
 fun PodcastTopRow(podcasts: List<PodcastPreviewModel>, onClick: (PodcastPreviewModel) -> Unit) = LazyRow(
     contentPadding = PaddingValues(start = Space.S8, end = Space.S8, bottom = Space.S16)
