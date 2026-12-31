@@ -8,6 +8,7 @@ import app.podkast.api.db.model.podcast.PodcastModel
 import app.podkast.api.model.PodcastPreviewModel
 import app.podkast.ui.discover.isSameAs
 import app.podkast.ui.navigation.dockAfterScroll
+import app.podkast.ui.navigation.isOverPage
 import app.podkast.ui.theme.artworkScheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -30,6 +31,20 @@ class PlayerLogicTest {
         assertFalse(dockAfterScroll(docked = true, consumed = 20f, available = 0f))
         assertFalse(dockAfterScroll(docked = true, consumed = 0f, available = 20f))
         assertTrue(dockAfterScroll(docked = true, consumed = 2f, available = 0f))
+    }
+
+    @Test
+    fun statusBarLeavesThePageWhenThePageStepsBackOrThePlayerCoversIt() {
+        fun overPage(player: Float, sheet: Float = 0f, window: Float = 2400f) =
+            isOverPage(y = 36f, window = window, miniPlayerTop = window - 400f, player = player, sheet = sheet)
+
+        assertTrue(overPage(player = 0f))
+        assertTrue(overPage(player = 0.3f))
+        assertFalse(overPage(player = 0.4f))
+        assertFalse(overPage(player = 0.9f))
+        assertFalse(overPage(player = 0f, sheet = 1f))
+        assertTrue(overPage(player = 0.9f, window = 800f))
+        assertFalse(overPage(player = 0.95f, window = 800f))
     }
 
     @Test

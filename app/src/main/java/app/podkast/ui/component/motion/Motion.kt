@@ -54,9 +54,11 @@ internal val overExit = slideOutHorizontally(pageSlide) { it }
 internal val underEnter = slideInHorizontally(pageSlide) { -it / 8 } + scaleIn(pageStep, 0.94f) + fadeIn(pageStep, 0.6f)
 internal val underExit = slideOutHorizontally(pageSlide) { -it / 8 } + scaleOut(pageStep, 0.94f) + fadeOut(pageStep, 0.6f)
 
+internal fun stepBackScale(player: Float, sheet: Float) = 1f - 0.08f * player - 0.05f * sheet
+
 internal fun Modifier.stepBack(player: () -> Float, sheet: () -> Float) = graphicsLayer {
     val behind = maxOf(player(), sheet())
-    scaleX = 1f - 0.08f * player() - 0.05f * sheet()
+    scaleX = stepBackScale(player(), sheet())
     scaleY = scaleX
     shape = RoundedCornerShape(36.dp * behind)
     clip = behind > 0f

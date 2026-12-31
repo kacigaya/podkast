@@ -25,7 +25,7 @@ import app.podkast.api.model.PodcastPreviewModel
 import app.podkast.SettingsRepository
 import app.podkast.fixtures.ScreenTest
 import app.podkast.ui.component.layout.LocalOpenSheets
-import app.podkast.ui.component.layout.LocalPlayerCoversStatusBar
+import app.podkast.ui.component.layout.LocalStatusBarOverPage
 import app.podkast.ui.component.layout.OverPage
 import app.podkast.ui.discover.PodcastTopRow
 import app.podkast.ui.podcast.PodcastDetailView
@@ -115,42 +115,42 @@ class DepthTest : ScreenTest() {
         val activity = Robolectric.buildActivity(AppActivity::class.java).get()
         val bars = WindowCompat.getInsetsController(activity.window, activity.window.decorView)
         bars.isAppearanceLightStatusBars = true
-        var covered by mutableStateOf(false)
+        var overPage by mutableStateOf(true)
         var density by mutableStateOf(Density(3f))
         showPage {
             CompositionLocalProvider(
                 LocalActivity provides activity,
                 LocalDensity provides density,
-                LocalPlayerCoversStatusBar provides covered
+                LocalStatusBarOverPage provides overPage
             ) {
                 PodcastDetailView(podcast, onBack = { }, onClickEpisode = { })
             }
         }
 
         rule.waitUntil(10_000) { !bars.isAppearanceLightStatusBars }
-        covered = true
+        overPage = false
         rule.runOnIdle { assertEquals(true, bars.isAppearanceLightStatusBars) }
-        covered = false
+        overPage = true
         rule.runOnIdle { assertEquals(false, bars.isAppearanceLightStatusBars) }
         density = Density(1f)
         rule.runOnIdle { assertEquals(true, bars.isAppearanceLightStatusBars) }
     }
 
     @Test
-    fun playerCoversTheStatusBarOnlyAtTheTopOfADrag() {
-        var covered = false
-        showPlayer { covered = LocalPlayerCoversStatusBar.current }
+    fun statusBarFollowsThePageDuringADrag() {
+        var overPage = false
+        showPlayer { overPage = LocalStatusBarOverPage.current }
         waitFor("Episode number 0")
 
         fun drag(steps: Int, y: Float, expected: Boolean) {
             rule.onNodeWithText("Episode number 0").performTouchInput { repeat(steps) { moveBy(Offset(0f, y)) } }
-            rule.runOnIdle { assertEquals(expected, covered) }
+            rule.runOnIdle { assertEquals(expected, overPage) }
         }
 
         rule.onNodeWithText("Episode number 0").performTouchInput { down(center) }
+        drag(0, 0f, true)
         drag(10, -110f, false)
-        drag(13, -110f, true)
-        drag(3, 110f, false)
+        drag(12, 110f, true)
     }
 
     @Test

@@ -90,7 +90,7 @@ import app.podkast.ui.component.content.SaveToListBottomSheet
 import app.podkast.ui.component.episode.EpisodeMainButton
 import app.podkast.ui.component.layout.FloatingMediaPlayerSpacer
 import app.podkast.ui.component.layout.LocalFloatingMediaPlayerHeight
-import app.podkast.ui.component.layout.LocalPlayerCoversStatusBar
+import app.podkast.ui.component.layout.LocalStatusBarOverPage
 import app.podkast.ui.component.layout.OverPage
 import app.podkast.ui.component.layout.isWideWindow
 import app.podkast.ui.component.layout.painter
@@ -128,7 +128,7 @@ fun PodcastDetailView(
     val header = remember { PodcastHeaderState(listState) }
     SideEffect { header.list = listState }
     val wide = isWideWindow()
-    LightStatusIcons(header.onCover && !LocalPlayerCoversStatusBar.current && !wide)
+    LightStatusIcons(header.onCover && LocalStatusBarOverPage.current && !wide)
 
     var showMenu by remember { mutableStateOf(false) }
 

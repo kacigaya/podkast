@@ -48,6 +48,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Constraints
@@ -57,10 +58,11 @@ import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.util.lerp
 import app.podkast.ui.component.layout.LocalFloatingMediaPlayerHeight
 import app.podkast.ui.component.layout.LocalOpenSheets
-import app.podkast.ui.component.layout.LocalPlayerCoversStatusBar
+import app.podkast.ui.component.layout.LocalStatusBarOverPage
 import app.podkast.ui.component.layout.isWideWindow
 import app.podkast.ui.component.media.MediaPlayerViewModel
 import app.podkast.ui.component.motion.stepBack
+import app.podkast.ui.component.motion.stepBackScale
 import app.podkast.ui.player.MiniPlayerHeight
 import app.podkast.ui.player.PlayerSheet
 import app.podkast.ui.theme.isDark
@@ -68,6 +70,12 @@ import kotlin.math.roundToInt
 
 private val MiniPlayerMaxWidth = 560.dp
 private val MiniPlayerMargin = 8.dp
+
+internal fun isOverPage(y: Float, window: Float, miniPlayerTop: Float, player: Float, sheet: Float): Boolean {
+    val pageTop = window * (1f - stepBackScale(player, sheet)) / 2f
+    val playerTop = miniPlayerTop * (1f - player)
+    return y >= pageTop && y < playerTop
+}
 
 /**
  * The navigation and the player around [content]. In a compact window, a scroll down docks the mini player beside
@@ -133,8 +141,9 @@ fun AppScaffold(
     var navWidth by remember { mutableIntStateOf(0) }
     var slot by remember { mutableStateOf<Rect?>(null) }
     val statusBar = WindowInsets.statusBars.getTop(LocalDensity.current)
-    val coversStatusBar by remember(statusBar) {
-        derivedStateOf { slot?.let { it.top * (1f - progress.value) <= statusBar / 2f } == true }
+    val window = LocalWindowInfo.current.containerSize.height.toFloat()
+    val statusBarOverPage by remember(statusBar, window) {
+        derivedStateOf { isOverPage(statusBar / 2f, window, slot?.top ?: window, behindPlayer(), behindSheet()) }
     }
 
     Surface(Modifier.fillMaxSize()) {
@@ -172,7 +181,7 @@ fun AppScaffold(
                     CompositionLocalProvider(
                         LocalFloatingMediaPlayerHeight provides
                                 (barHeight * (1f - navAway) + playerSpace * (1f - playerAway)).coerceAtLeast(0.dp),
-                        LocalPlayerCoversStatusBar provides coversStatusBar,
+                        LocalStatusBarOverPage provides statusBarOverPage,
                         content = content
                     )
                 }
