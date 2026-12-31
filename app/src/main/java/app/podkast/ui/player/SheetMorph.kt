@@ -11,26 +11,23 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateSetOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.lerp
-import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
@@ -84,7 +81,7 @@ internal class SheetMorph(
     val drawn = mutableStateSetOf<String>()
 
     var coverScale: () -> Float = { 1f }
-    var coverBleed: (Size) -> Float = { 0f }
+    var coverLoaded by mutableStateOf(false)
 
     fun hidden(key: String): Boolean {
         val p = progress()
@@ -169,56 +166,44 @@ internal fun SeekMorphLine(vm: MediaPlayerViewModel, morph: SheetMorph) {
 }
 
 @Composable
-internal fun CoverMorph(morph: SheetMorph, item: MediaItem) {
+internal fun CoverMorph(vm: MediaPlayerViewModel, morph: SheetMorph, item: MediaItem) {
     val from = morph.mini["cover"] ?: return
     val to = morph.full["cover"] ?: return
     MorphDrawn(morph, "cover")
 
     val side = to.width.roundToInt().coerceAtLeast(1)
-    val bleed = morph.coverBleed(to.size)
+    val scale = { lerp(from, to, morph.progress()).width * lerp(1f, morph.coverScale(), morph.progress()) / side }
 
-    Cover(
-        item.mediaMetadata.artworkUri,
-        Modifier
-            .layout { measurable, _ ->
-                val placeable = measurable.measure(Constraints.fixed(side, side))
-                layout(0, 0) {
-                    placeable.placeWithLayer(0, 0) {
-                        val p = morph.progress()
-                        val bounds = lerp(from, to, p)
-                        val rest = morph.coverScale()
-                        val visible = bounds.width * lerp(1f, rest, p)
-                        val scale = visible / side
-                        val corner = lerp(
-                            morph.coverCorner.toPx(),
-                            minOf(to.width / 4f, 32.dp.toPx()) * rest * (1f - bleed),
-                            p
-                        )
-
-                        scaleX = scale
-                        scaleY = scale
-                        translationX = bounds.center.x - side / 2f
-                        translationY = bounds.center.y - side / 2f
-                        shape = RoundedCornerShape(corner / scale)
-                        clip = true
-                        compositingStrategy =
-                            if(bleed > 0f) CompositingStrategy.Offscreen else CompositingStrategy.Auto
-                    }
+    Box(
+        Modifier.layout { measurable, _ ->
+            val placeable = measurable.measure(Constraints.fixed(side, side))
+            layout(0, 0) {
+                placeable.placeWithLayer(0, 0) {
+                    val center = lerp(from, to, morph.progress()).center
+                    scaleX = scale()
+                    scaleY = scaleX
+                    translationX = center.x - side / 2f
+                    translationY = center.y - side / 2f
                 }
             }
-            .drawWithContent {
-                drawContent()
-                fadeLowerEdge(bleed * morph.progress())
-            },
-        shape = RectangleShape
-    )
-}
+        }
+    ) {
+        if(morph.coverLoaded) NextCovers(vm.upNext, morph.progress)
 
-internal fun DrawScope.fadeLowerEdge(amount: Float) {
-    if(amount > 0f) drawRect(
-        Brush.verticalGradient(0.45f to Color.Black, 1f to Color.Black.copy(alpha = 1f - amount)),
-        blendMode = BlendMode.DstIn
-    )
+        Cover(
+            item.mediaMetadata.artworkUri,
+            Modifier.fillMaxSize().graphicsLayer {
+                val corner = lerp(
+                    morph.coverCorner.toPx(),
+                    minOf(to.width / 4f, 32.dp.toPx()) * morph.coverScale(),
+                    morph.progress()
+                )
+                shape = RoundedCornerShape(corner / scale())
+                clip = true
+            },
+            shape = RectangleShape
+        )
+    }
 }
 
 @Composable
@@ -238,14 +223,6 @@ internal fun SheetMorphOverlay(vm: MediaPlayerViewModel, morph: SheetMorph, item
                 Modifier.fillMaxSize().drawBehind {
                     val p = morph.progress()
                     val bounds = lerp(from, to, p)
-                    val corner = lerp(bounds.height / 2f, 36.dp.toPx(), p)
-                    drawRoundRect(
-                        colors.primaryContainer.copy(alpha = p),
-                        bounds.topLeft,
-                        bounds.size,
-                        CornerRadius(corner)
-                    )
-
                     val side = lerp(24.dp.toPx(), 32.dp.toPx(), p)
                     translate(bounds.center.x - side / 2f, bounds.center.y - side / 2f) {
                         with(icon) { draw(Size(side, side), colorFilter = ColorFilter.tint(content)) }

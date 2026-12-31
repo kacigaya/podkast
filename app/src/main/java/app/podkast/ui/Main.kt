@@ -2,10 +2,6 @@ package app.podkast.ui
 
 import android.os.Parcelable
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.VerticalDragHandle
@@ -28,11 +24,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.zIndex
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.rememberNavBackStack
 import app.podkast.ui.component.media.MediaPlayerViewModel
+import app.podkast.ui.component.motion.overEnter
+import app.podkast.ui.component.motion.overExit
+import app.podkast.ui.component.motion.underEnter
+import app.podkast.ui.component.motion.underExit
 import app.podkast.ui.helper.LocalDatabase
 import app.podkast.ui.helper.LocalSettingsRepository
 import app.podkast.ui.navigation.AppScaffold
@@ -70,12 +71,6 @@ open class DetailPaneKey : Parcelable {
         val episodeId: String
     ) : DetailPaneKey()
 }
-
-val enterSpec = fadeIn(animationSpec = tween(220, delayMillis = 90)) +
-        scaleIn(initialScale = 0.92f, animationSpec = tween(220, delayMillis = 90))
-
-val exitSpec = fadeOut(animationSpec = tween(90))
-
 
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
 @Composable
@@ -151,8 +146,8 @@ fun Main(
             navigator = listDetailNavigator,
             listPane = {
                 AnimatedPane(
-                    enterTransition = enterSpec,
-                    exitTransition = exitSpec
+                    enterTransition = underEnter,
+                    exitTransition = underExit
                 ) {
                     Navigation(
                         backStack = backStack,
@@ -222,8 +217,9 @@ private fun ThreePaneScaffoldPaneScope.DetailPane(
         when(contentKey) {
             is SettingsPaneKey -> {
                 AnimatedPane(
-                    enterTransition = enterSpec,
-                    exitTransition = exitSpec
+                    modifier = Modifier.zIndex(1f),
+                    enterTransition = overEnter,
+                    exitTransition = overExit
                 ) {
                     SettingsPane(
 
@@ -244,8 +240,9 @@ private fun ThreePaneScaffoldPaneScope.DetailPane(
 
                 podcast.value?.let { podcast ->
                     AnimatedPane(
-                        enterTransition = enterSpec,
-                        exitTransition = exitSpec
+                        modifier = Modifier.zIndex(1f),
+                        enterTransition = overEnter,
+                        exitTransition = overExit
                     ) {
                         SwitchableDynamicMaterialExpressiveTheme(
                             enable = enableArtworkColors.value,
@@ -327,8 +324,9 @@ private fun ThreePaneScaffoldPaneScope.DetailPane(
 
                 bundle.value?.let { bundle ->
                     AnimatedPane(
-                        enterTransition = enterSpec,
-                        exitTransition = exitSpec
+                        modifier = Modifier.zIndex(1f),
+                        enterTransition = overEnter,
+                        exitTransition = overExit
                     ) {
                         SwitchableDynamicMaterialExpressiveTheme(
                             enable = enableArtworkColors.value,

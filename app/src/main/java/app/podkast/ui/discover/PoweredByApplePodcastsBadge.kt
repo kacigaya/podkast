@@ -24,9 +24,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.podkast.R
+import app.podkast.ui.component.layout.OverPage
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -35,8 +37,8 @@ fun PoweredByApplePodcastsBadge() {
 
     Surface(
         shape = CircleShape,
-        color = MaterialTheme.colorScheme.primaryContainer,
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        color = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
         onClick = {
             showBottomSheet = true
         }
@@ -60,27 +62,29 @@ fun PoweredByApplePodcastsBadge() {
         }
     }
 
-    if(showBottomSheet) ModalBottomSheet(
-        onDismissRequest = {
-            showBottomSheet = false
-        }
-    ) {
-        Column(
-            Modifier.padding(24.dp)
+    if(showBottomSheet) OverPage {
+        ModalBottomSheet(
+            onDismissRequest = {
+                showBottomSheet = false
+            }
         ) {
-            Text(
-                text = stringResource(R.string.badge_powered_by_apple_podcasts),
-                style = MaterialTheme.typography.headlineMediumEmphasized
-            )
-
-            Spacer(Modifier.height(8.dp))
-
-            Text(
-                text = stringResource(
-                    R.string.badge_powered_by_apple_podcasts_text,
-                    stringResource(R.string.app_name)
+            Column(
+                Modifier.padding(24.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.badge_powered_by_apple_podcasts),
+                    style = MaterialTheme.typography.headlineMediumEmphasized
                 )
-            )
+
+                Spacer(Modifier.height(8.dp))
+
+                Text(
+                    text = stringResource(
+                        R.string.badge_powered_by_apple_podcasts_text,
+                        stringResource(R.string.app_name)
+                    )
+                )
+            }
         }
     }
 }

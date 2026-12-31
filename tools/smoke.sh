@@ -10,7 +10,7 @@ adb shell am start -W -n "$launcher"
 shown=
 for _ in $(seq 20); do
   sleep 3
-  if adb exec-out uiautomator dump /dev/tty | grep -q "text=\"Podkast\"[^>]*package=\"$app\""; then shown=1; break; fi
+  if adb exec-out uiautomator dump /dev/tty | grep -q "package=\"$app\"[^>]*content-desc=\"Podkast\""; then shown=1; break; fi
 done
 
 adb exec-out screencap -p > smoke.png

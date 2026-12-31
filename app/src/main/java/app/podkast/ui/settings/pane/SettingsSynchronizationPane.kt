@@ -132,7 +132,7 @@ fun SettingsSynchronizationPane(
 
         item(key = "synchronize") {
             SplitButton(
-                modifier = Modifier.animateItem(),
+                modifier = Modifier.animateItem().padding(horizontal = Space.S8),
                 label = stringResource(R.string.route_settings_synchronization_synchronize_now),
                 onClick = { PartialSynchronizationWorker.enqueue(context) },
                 menu = AboutMenu(
@@ -152,7 +152,7 @@ fun SettingsSynchronizationPane(
 
         item(key = "type") {
             ChoiceButtons(
-                modifier = Modifier.animateItem(),
+                modifier = Modifier.animateItem().padding(horizontal = Space.S8),
                 choices = listOf(Choice("gpodder.net"), Choice("Nextcloud")),
                 selected = syncTypes.indexOf(type).coerceAtLeast(0),
                 onSelect = { type = syncTypes[it] }
@@ -174,7 +174,7 @@ fun SettingsSynchronizationPane(
 
         item(key = "login") {
             Column(
-                modifier = Modifier.animateItem(),
+                modifier = Modifier.animateItem().padding(horizontal = Space.S8),
                 verticalArrangement = Arrangement.spacedBy(Space.S16)
             ) {
                 (syncVm.loginState.value as? LoginState.Failure)?.let { failure ->

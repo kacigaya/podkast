@@ -292,6 +292,10 @@
         <item quantity="one">%1$d bölüm</item>
         <item quantity="other">%1$d bölüm</item>
     </plurals>
+    <plurals name="new_episode_count">
+        <item quantity="one">%1$d yeni</item>
+        <item quantity="other">%1$d yeni</item>
+    </plurals>
     <plurals name="licenses_components">
         <item quantity="one">%1$d bileşen</item>
         <item quantity="other">%1$d bileşen</item>

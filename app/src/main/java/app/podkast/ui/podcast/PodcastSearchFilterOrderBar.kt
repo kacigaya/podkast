@@ -21,6 +21,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconToggleButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -34,6 +35,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import app.kit.theme.Space
 import app.kit.ui.ChoiceMenu
@@ -129,6 +131,12 @@ fun PodcastSearchFilterOrderBar(
                         selected = selected,
                         onClick = { state.cycle(filter) },
                         label = { Text(stringResource(if(excluded) not else only)) },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = Color.Transparent,
+                            selectedLabelColor = MaterialTheme.colorScheme.primary,
+                            selectedLeadingIconColor = MaterialTheme.colorScheme.primary
+                        ),
+                        border = null,
                         leadingIcon = if(selected) {
                             {
                                 Icon(

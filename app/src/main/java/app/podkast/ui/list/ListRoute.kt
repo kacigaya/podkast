@@ -1,8 +1,7 @@
 package app.podkast.ui.list
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.rounded.Delete
@@ -24,7 +23,7 @@ import androidx.paging.compose.itemKey
 import app.kit.ui.ConfirmDialog
 import app.podkast.R
 import app.podkast.api.db.model.episode.PodcastEpisodeModel
-import app.podkast.ui.component.button.BubbleButton
+import app.podkast.ui.component.button.TopBarButton
 import app.podkast.ui.component.common.BackScaffold
 import app.podkast.ui.component.common.PagedList
 import app.podkast.ui.component.common.swipeable.SwipeableItem
@@ -76,14 +75,14 @@ fun ListRoute(
         snackbarHostState = snackbarHostState,
         actions = {
             if(list.value?.isSystemList == false) {
-                BubbleButton(
+                TopBarButton(
                     icon = Icons.Rounded.Edit,
                     contentDescription = stringResource(R.string.common_action_edit)
                 ) {
                     vm.listEditBottomSheetState.show(listId)
                 }
 
-                BubbleButton(
+                TopBarButton(
                     icon = Icons.Rounded.Delete,
                     contentDescription = stringResource(R.string.common_action_delete)
                 ) {
@@ -104,10 +103,9 @@ fun ListRoute(
                 if(systemList == null) {
                     if((list.value?.description ?: "").isNotBlank()) Column {
                         Text(
-                            text = list.value?.description ?: ""
+                            text = list.value?.description ?: "",
+                            modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
                         )
-
-                        Spacer(Modifier.height(16.dp))
                     }
                 }
             }

@@ -2,18 +2,10 @@ package app.podkast.ui
 
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
@@ -31,15 +23,12 @@ import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.test.swipeUp
-import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
 import app.podkast.AppActivity
 import app.podkast.api.db.model.episode.PodcastEpisodeBundle
 import app.podkast.api.db.model.episode.PodcastEpisodePlayStateModel
 import app.podkast.api.db.model.list.ListModel
 import app.podkast.api.model.PodcastPreviewModel
 import app.podkast.fixtures.ScreenTest
-import app.podkast.ui.component.media.MediaPlayerViewModel
 import app.podkast.ui.discover.PodcastPreviewRow
 import app.podkast.ui.discover.PodcastPreviewView
 import app.podkast.ui.history.HistoryRoute
@@ -51,8 +40,6 @@ import app.podkast.ui.list.ListCreateBottomSheet
 import app.podkast.ui.list.ListEditBottomSheet
 import app.podkast.ui.list.ListEditBottomSheetState
 import app.podkast.ui.list.ListRoute
-import app.podkast.ui.navigation.AppScaffold
-import app.podkast.ui.navigation.NavBarItems
 import app.podkast.ui.podcast.PodcastDetailView
 import app.podkast.ui.podcast.PodcastEpisodeDetailView
 import kotlinx.coroutines.flow.first
@@ -196,41 +183,6 @@ class PagesTest : ScreenTest() {
         check("podcast-preview", "Evening Radio") { PodcastPreviewView(preview, onOpenPodcast = { }, onBack = { }) }
     }
 
-    private fun showPlayer(playing: Boolean = false) = showPage {
-        val vm = viewModel<MediaPlayerViewModel>()
-        var open by remember { mutableStateOf(false) }
-
-        remember {
-            vm.apply {
-                isPlayerVisible = true
-                isPlaying = playing
-                lastProgressUpdate = System.currentTimeMillis()
-                currentDuration = 1_800_000
-                currentPosition = 600_000
-                speed = 1.5f
-                currentItem = episode(0).createMediaItem(context)
-                upNext = listOf(episode(1), episode(2)).map { it.createMediaItem(context) }
-            }
-        }
-
-        AppScaffold(
-            player = vm,
-            tabs = NavBarItems.entries,
-            selectedTab = NavBarItems.HOME,
-            page = "page",
-            showBars = true,
-            open = open,
-            onOpenChange = { open = it },
-            onSelectTab = { },
-            onOpenEpisode = { _, _ -> },
-            onOpenPodcast = { }
-        ) {
-            LazyColumn(Modifier.fillMaxSize()) {
-                items(60) { Text("Row $it", Modifier.fillMaxWidth().padding(16.dp)) }
-            }
-        }
-    }
-
     @Test
     fun playerGrowsFromTheMiniPlayer() {
         showPlayer()
@@ -270,9 +222,9 @@ class PagesTest : ScreenTest() {
 
         showPage {
             Column {
-                PodcastPreviewRow(preview, 0, 3, false, null, { calls += "subscribe" }, { calls += "preview" }, true)
-                PodcastPreviewRow(preview, 1, 3, false, { calls += "open" }, { }, { }, true)
-                PodcastPreviewRow(preview, 2, 3, true, null, { }, { }, true)
+                PodcastPreviewRow(preview, 0, 3, false, null, { calls += "subscribe" }, { calls += "preview" }, rank = 1)
+                PodcastPreviewRow(preview, 1, 3, false, { calls += "open" }, { }, { }, rank = 2)
+                PodcastPreviewRow(preview, 2, 3, true, null, { }, { }, rank = 3)
             }
         }
 

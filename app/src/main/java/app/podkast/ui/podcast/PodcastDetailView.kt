@@ -16,8 +16,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Bookmarks
 import androidx.compose.material.icons.rounded.BookmarkBorder
+import androidx.compose.material.icons.rounded.Bookmarks
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.FileDownload
@@ -28,25 +28,25 @@ import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.NotificationsNone
-import androidx.compose.material.icons.rounded.Podcasts
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.SearchOff
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarBorder
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconToggleButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.ToggleButton
-import androidx.compose.material3.ToggleButtonDefaults
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -56,10 +56,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
@@ -74,8 +76,8 @@ import app.podkast.api.db.model.episode.PodcastEpisodeModel
 import app.podkast.api.db.model.podcast.PodcastModel
 import app.podkast.manager.setFavorite
 import app.podkast.ui.component.button.BackButton
-import app.podkast.ui.component.button.BubbleButton
 import app.podkast.ui.component.button.ButtonLabelWithIconInset
+import app.podkast.ui.component.button.TopBarButton
 import app.podkast.ui.component.common.ExpandableText
 import app.podkast.ui.component.common.PodkastSnackbarHost
 import app.podkast.ui.component.common.WithTooltip
@@ -86,9 +88,10 @@ import app.podkast.ui.component.content.SaveToListBottomSheet
 import app.podkast.ui.component.episode.EpisodeMainButton
 import app.podkast.ui.component.layout.FloatingMediaPlayerSpacer
 import app.podkast.ui.component.layout.LocalFloatingMediaPlayerHeight
+import app.podkast.ui.component.layout.OverPage
 import app.podkast.ui.component.layout.painter
-import app.podkast.ui.component.layout.statusShape
 import app.podkast.ui.component.podcast.PodcastDetails
+import app.podkast.ui.component.podcast.PodcastHeaderState
 import app.podkast.ui.component.podcast.podcastHeader
 import app.podkast.ui.helper.LocalDatabase
 import app.podkast.ui.helper.htmlText
@@ -116,6 +119,12 @@ fun PodcastDetailView(
     val nextEpisode by vm.nextEpisode.collectAsState(null)
     val episodePager = vm.episodePager.collectAsLazyPagingItems()
 
+    val emptyListState = rememberLazyListState()
+    val listState = if(episodePager.itemCount != 0) vm.lazyListState else emptyListState
+    val header = remember { PodcastHeaderState(listState) }
+    SideEffect { header.list = listState }
+    LightStatusIcons(header.onCover)
+
     var showMenu by remember { mutableStateOf(false) }
 
     val showScrollUpButton by remember {
@@ -133,17 +142,14 @@ fun PodcastDetailView(
             topBar = {
                 TopAppBar(
                     navigationIcon = { BackButton { onBack() } },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = Color.Transparent,
-                        scrolledContainerColor = Color.Transparent
-                    ),
+                    colors = header.topBarColors(),
                     title = { },
                     actions = {
                         SubscribeButton(subscription != null) {
                             if(it) vm.subscribe() else vm.unsubscribe()
                         }
 
-                        BubbleButton(
+                        TopBarButton(
                             icon = Icons.Rounded.MoreVert,
                             contentDescription = stringResource(R.string.common_more_options),
                             onClick = { showMenu = true }
@@ -175,13 +181,11 @@ fun PodcastDetailView(
         ) { inset ->
             LazyColumn(
                 Modifier.fillMaxSize(),
-                state = if(episodePager.itemCount != 0)
-                    vm.lazyListState
-                else
-                    rememberLazyListState(),
+                state = listState,
                 contentPadding = PaddingValues(bottom = inset.calculateBottomPadding())
             ) {
                 podcastHeader(
+                    state = header,
                     imageUrl = podcast.imageUrl,
                     title = podcast.fetchTitle(),
                     author = podcast.author,
@@ -260,8 +264,7 @@ fun PodcastDetailView(
                             if(isDefault) R.string.route_podcast_empty_text
                             else R.string.route_podcast_search_empty_text
                         ),
-                        icon = (if(isDefault) Icons.Rounded.Inbox else Icons.Rounded.SearchOff).painter(),
-                        iconShape = statusShape
+                        icon = (if(isDefault) Icons.Rounded.Inbox else Icons.Rounded.SearchOff).painter()
                     )
                 }
 
@@ -275,7 +278,7 @@ fun PodcastDetailView(
                     SwipeableItem(
                         modifier = Modifier
                             .animateItem()
-                            .padding(start = 16.dp, end = 16.dp, bottom = 2.dp),
+                            .padding(bottom = 2.dp),
                         snackbarHostState = vm.snackbarHostState,
                         scope = scope,
 
@@ -327,17 +330,19 @@ fun PodcastDetailView(
         vm.showSaveToList.value = false
     }
 
-    if(vm.showInfo.value) ModalBottomSheet(
-        onDismissRequest = { vm.showInfo.value = false }
-    ) {
-        LazyColumn(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
-            item {
-                PodcastDetails(
-                    link = podcast.link,
-                    feedUrl = podcast.origin,
-                    languageCode = podcast.languageCode,
-                    fileSize = podcast.fileSize
-                )
+    if(vm.showInfo.value) OverPage {
+        ModalBottomSheet(
+            onDismissRequest = { vm.showInfo.value = false }
+        ) {
+            LazyColumn(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
+                item {
+                    PodcastDetails(
+                        link = podcast.link,
+                        feedUrl = podcast.origin,
+                        languageCode = podcast.languageCode,
+                        fileSize = podcast.fileSize
+                    )
+                }
             }
         }
     }
@@ -375,60 +380,54 @@ private fun PodcastMenu(
     val isFavorite by remember { vm.db.listItems().isFavorite(podcast.origin) }.collectAsState(false)
     val isSaved by remember { vm.db.listItems().exists(podcast.origin) }.collectAsState(false)
 
-    ActionSheet(
-        title = podcast.fetchTitle(),
-        summary = podcast.author,
-        icon = Icons.Rounded.Podcasts.painter(),
-        actions = listOf(
-            SheetAction(
-                stringResource(R.string.common_action_refresh),
-                Icons.Rounded.Refresh.painter(),
-                onClick = onRefresh
-            ),
-            SheetAction(
-                stringResource(
-                    if(isFavorite) R.string.common_action_remove_from_favorites
-                    else R.string.common_action_add_to_favorites
+    OverPage {
+        ActionSheet(
+            title = podcast.fetchTitle(),
+            summary = podcast.author,
+            icon = painterResource(R.drawable.ic_notification_icon),
+            actions = listOf(
+                SheetAction(
+                    stringResource(R.string.common_action_refresh),
+                    Icons.Rounded.Refresh.painter(),
+                    onClick = onRefresh
                 ),
-                (if(isFavorite) Icons.Rounded.Star else Icons.Rounded.StarBorder).painter()
-            ) {
-                scope.launch { vm.db.setFavorite(podcast.origin, isPodcast = true, favorite = !isFavorite) }
-            },
-            SheetAction(
-                stringResource(R.string.common_action_save_to_list),
-                (if(isSaved) Icons.Rounded.Bookmarks else Icons.Rounded.BookmarkBorder).painter()
-            ) { vm.showSaveToList.value = true },
-            SheetAction(
-                stringResource(R.string.common_info),
-                Icons.Rounded.Info.painter()
-            ) { vm.showInfo.value = true },
-            SheetAction(
-                stringResource(R.string.route_podcast_settings),
-                Icons.Rounded.Settings.painter()
-            ) { vm.showSettingsBottomSheet.value = true },
-            SheetAction(
-                stringResource(R.string.common_action_delete),
-                Icons.Rounded.Delete.painter(),
-                destructive = true
-            ) { vm.showDeleteDialog.value = true }
-        ),
-        onDismiss = onDismiss
-    )
+                SheetAction(
+                    stringResource(
+                        if(isFavorite) R.string.common_action_remove_from_favorites
+                        else R.string.common_action_add_to_favorites
+                    ),
+                    (if(isFavorite) Icons.Rounded.Star else Icons.Rounded.StarBorder).painter()
+                ) {
+                    scope.launch { vm.db.setFavorite(podcast.origin, isPodcast = true, favorite = !isFavorite) }
+                },
+                SheetAction(
+                    stringResource(R.string.common_action_save_to_list),
+                    (if(isSaved) Icons.Rounded.Bookmarks else Icons.Rounded.BookmarkBorder).painter()
+                ) { vm.showSaveToList.value = true },
+                SheetAction(
+                    stringResource(R.string.common_info),
+                    Icons.Rounded.Info.painter()
+                ) { vm.showInfo.value = true },
+                SheetAction(
+                    stringResource(R.string.route_podcast_settings),
+                    Icons.Rounded.Settings.painter()
+                ) { vm.showSettingsBottomSheet.value = true },
+                SheetAction(
+                    stringResource(R.string.common_action_delete),
+                    Icons.Rounded.Delete.painter(),
+                    destructive = true
+                ) { vm.showDeleteDialog.value = true }
+            ),
+            onDismiss = onDismiss
+        )
+    }
 }
 
 @Composable
 private fun SubscribeButton(subscribed: Boolean, onCheckedChange: (Boolean) -> Unit) {
-    val colors = MaterialTheme.colorScheme
-
-    ToggleButton(
-        checked = subscribed,
-        onCheckedChange = onCheckedChange,
-        colors = ToggleButtonDefaults.colors(
-            containerColor = colors.primary,
-            contentColor = colors.onPrimary,
-            checkedContainerColor = colors.surfaceContainer,
-            checkedContentColor = colors.onSurface
-        )
+    TextButton(
+        onClick = { onCheckedChange(!subscribed) },
+        colors = ButtonDefaults.textButtonColors(contentColor = LocalContentColor.current)
     ) {
         ButtonLabelWithIconInset(
             icon = if(subscribed) Icons.Rounded.Check else Icons.Rounded.Add,
@@ -446,5 +445,18 @@ private fun SubscriptionToggle(
 ) = WithTooltip(label) {
     IconToggleButton(checked = checked, onCheckedChange = onToggle) {
         Icon(icon, label)
+    }
+}
+
+@Composable
+private fun LightStatusIcons(on: Boolean) {
+    val window = LocalActivity.current?.window ?: return
+    val view = LocalView.current
+
+    DisposableEffect(on, window) {
+        val bars = WindowCompat.getInsetsController(window, view)
+        val before = bars.isAppearanceLightStatusBars
+        if(on) bars.isAppearanceLightStatusBars = false
+        onDispose { bars.isAppearanceLightStatusBars = before }
     }
 }

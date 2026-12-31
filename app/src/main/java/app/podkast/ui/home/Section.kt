@@ -1,6 +1,5 @@
 package app.podkast.ui.home
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -9,7 +8,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -80,10 +78,7 @@ fun EpisodeSection(
     modifier: Modifier = Modifier,
     onClickEpisode: (episode: PodcastEpisodeModel) -> Unit
 ) = Section(title, onShowAll, modifier) {
-    Column(
-        Modifier.padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
-    ) {
+    Column {
         episodes.forEachIndexed { index, bundle ->
             PodcastEpisodeListItem(
                 bundle = bundle,

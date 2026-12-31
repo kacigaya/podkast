@@ -28,6 +28,7 @@ import app.kit.theme.Space
 import app.kit.ui.RadioRow
 import app.kit.ui.SearchField
 import app.podkast.R
+import app.podkast.ui.component.layout.OverPage
 import app.podkast.ui.component.layout.painter
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -49,44 +50,46 @@ fun CountryCodeSelectorDialog(
     val countries by vm.filteredCountries.collectAsState()
     val query by vm.searchQuery.collectAsState()
 
-    ModalBottomSheet(
-        sheetState = sheetState,
-        onDismissRequest = {
-            onDismiss()
-        }
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally
+    OverPage {
+        ModalBottomSheet(
+            sheetState = sheetState,
+            onDismissRequest = {
+                onDismiss()
+            }
         ) {
-            SearchField(
-                modifier = Modifier.padding(horizontal = Space.S16),
-                query = query,
-                onQueryChange = vm::onQueryChange,
-                label = stringResource(R.string.common_search),
-                icon = Icons.Rounded.Search.painter(),
-                clearLabel = stringResource(R.string.common_action_clear),
-                clearIcon = Icons.Rounded.Close.painter()
-            )
-
-            LazyColumn(
-                modifier = Modifier.selectableGroup(),
-                verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
-                contentPadding = PaddingValues(16.dp)
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                items(
-                    count = countries.size,
-                    key = { countries[it].countryCode }
-                ) {
-                    val country = countries[it]
+                SearchField(
+                    modifier = Modifier.padding(horizontal = Space.S16),
+                    query = query,
+                    onQueryChange = vm::onQueryChange,
+                    label = stringResource(R.string.common_search),
+                    icon = Icons.Rounded.Search.painter(),
+                    clearLabel = stringResource(R.string.common_action_clear),
+                    clearIcon = Icons.Rounded.Close.painter()
+                )
 
-                    RadioRow(
-                        title = "${country.emojiFlag} ${country.displayName}",
-                        summary = country.countryCode,
-                        selected = value == country.countryCode,
-                        onSelect = { onValueChange(country.countryCode) },
-                        index = it,
-                        count = countries.size
-                    )
+                LazyColumn(
+                    modifier = Modifier.selectableGroup(),
+                    verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+                    contentPadding = PaddingValues(16.dp)
+                ) {
+                    items(
+                        count = countries.size,
+                        key = { countries[it].countryCode }
+                    ) {
+                        val country = countries[it]
+
+                        RadioRow(
+                            title = "${country.emojiFlag} ${country.displayName}",
+                            summary = country.countryCode,
+                            selected = value == country.countryCode,
+                            onSelect = { onValueChange(country.countryCode) },
+                            index = it,
+                            count = countries.size
+                        )
+                    }
                 }
             }
         }

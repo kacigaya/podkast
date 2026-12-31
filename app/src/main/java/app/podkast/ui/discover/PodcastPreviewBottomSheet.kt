@@ -12,6 +12,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import app.podkast.api.db.model.podcast.PodcastModel
 import app.podkast.api.model.PodcastPreviewModel
+import app.podkast.ui.component.layout.OverPage
 import kotlinx.coroutines.launch
 
 class PodcastPreviewBottomSheetState {
@@ -44,27 +45,29 @@ fun PodcastPreviewBottomSheet(
             skipPartiallyExpanded = true
         )
 
-        ModalBottomSheet(
-            onDismissRequest = { state.hide() },
+        OverPage {
+            ModalBottomSheet(
+                onDismissRequest = { state.hide() },
 
-            sheetState = sheetState,
-            contentWindowInsets = { WindowInsets() },
-            dragHandle = null,
-        ) {
-            Column(
-                modifier = Modifier.fillMaxHeight(0.8f)
+                sheetState = sheetState,
+                contentWindowInsets = { WindowInsets() },
+                dragHandle = null,
             ) {
-                PodcastPreviewView(
-                    podcast = preview,
+                Column(
+                    modifier = Modifier.fillMaxHeight(0.8f)
+                ) {
+                    PodcastPreviewView(
+                        podcast = preview,
 
-                    onOpenPodcast = onOpenPodcast,
-                    onBack = {
-                        scope.launch {
-                            sheetState.hide()
-                            state.hide()
+                        onOpenPodcast = onOpenPodcast,
+                        onBack = {
+                            scope.launch {
+                                sheetState.hide()
+                                state.hide()
+                            }
                         }
-                    }
-                )
+                    )
+                }
             }
         }
     }

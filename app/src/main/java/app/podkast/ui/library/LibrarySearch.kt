@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.text.input.TextFieldState
@@ -21,8 +20,6 @@ import androidx.compose.material3.ExpandedFullScreenContainedSearchBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.SearchBarScrollBehavior
 import androidx.compose.material3.SearchBarState
 import androidx.compose.material3.SearchBarValue
@@ -30,6 +27,7 @@ import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -39,9 +37,9 @@ import app.kit.ui.StatusMessage
 import app.podkast.R
 import app.podkast.api.db.model.episode.PodcastEpisodeModel
 import app.podkast.ui.component.common.CommonSearchInputField
+import app.podkast.ui.component.common.plainSearchColors
 import app.podkast.ui.component.episode.PodcastEpisodeListItem
 import app.podkast.ui.component.layout.painter
-import app.podkast.ui.component.layout.statusShape
 import app.podkast.ui.component.podcast.PodcastCard
 import app.podkast.ui.helper.LocalDatabase
 import kotlinx.coroutines.launch
@@ -74,11 +72,12 @@ fun LibrarySearch(
         }
     }
 
+    val colors = plainSearchColors()
+
     AppBarWithSearch(
         state = searchBarState,
-        colors = SearchBarDefaults.appBarWithSearchColors(
-            scrolledAppBarContainerColor = MaterialTheme.colorScheme.surface
-        ),
+        shape = RectangleShape,
+        colors = colors,
         inputField = {
             CommonSearchInputField(
                 enabled = searchBarState.currentValue == SearchBarValue.Expanded,
@@ -101,7 +100,8 @@ fun LibrarySearch(
                 searchBarState = searchBarState,
                 onSearch = { vm.search(it) }
             )
-        }
+        },
+        colors = colors.searchBarColors
     ) {
         Box(
             Modifier.fillMaxSize()
@@ -139,9 +139,7 @@ private fun SearchContent(
                     modifier = Modifier.fillMaxSize(),
                     title = stringResource(R.string.route_library_search_title),
                     body = stringResource(R.string.route_library_search_text),
-                    icon = Icons.Rounded.Search.painter(),
-                    iconShape = statusShape,
-                    animateIcon = true
+                    icon = Icons.Rounded.Search.painter()
                 )
             }
 
@@ -161,9 +159,7 @@ private fun SearchContent(
                                 modifier = Modifier.fillMaxSize(),
                                 title = stringResource(R.string.route_library_search_empty_title),
                                 body = stringResource(R.string.route_library_search_empty_text),
-                                icon = Icons.Rounded.SearchOff.painter(),
-                                iconShape = statusShape,
-                                animateIcon = true
+                                icon = Icons.Rounded.SearchOff.painter()
                             )
                         }
 
@@ -209,9 +205,7 @@ private fun SearchContent(
                                 ) { index ->
                                     episodesPager[index]?.let { bundle ->
                                         PodcastEpisodeListItem(
-                                            modifier = Modifier
-                                                .padding(start = 16.dp, end = 16.dp)
-                                                .animateItem(),
+                                            modifier = Modifier.animateItem(),
 
                                             bundle = bundle,
 

@@ -4,11 +4,10 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.ui.unit.dp
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
@@ -24,15 +23,14 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import app.kit.ui.ConfirmDialog
 import app.kit.ui.LoadingPane
 import app.kit.ui.StatusMessage
@@ -42,13 +40,13 @@ import app.podkast.api.model.PodcastPreviewModel
 import app.podkast.ui.component.button.BackButton
 import app.podkast.ui.component.layout.DoneMessage
 import app.podkast.ui.component.layout.painter
-import app.podkast.ui.component.layout.statusShape
-import app.podkast.ui.component.podcast.podcastHeader
 import app.podkast.ui.component.podcast.PodcastDetails
+import app.podkast.ui.component.podcast.PodcastHeaderState
+import app.podkast.ui.component.podcast.podcastHeader
 import app.podkast.ui.helper.LocalDatabase
 import app.podkast.ui.helper.htmlText
+import app.podkast.ui.theme.ArtworkTheme
 import coil3.compose.AsyncImagePainter
-import com.materialkolor.DynamicMaterialExpressiveTheme
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -61,6 +59,8 @@ fun PodcastPreviewView(
     val db = LocalDatabase.current
     val vm = remember { PodcastPreviewViewModel(db, podcast) }
 
+    val header = remember { PodcastHeaderState(vm.listState) }
+
     val expandedFab by remember { derivedStateOf { vm.listState.firstVisibleItemScrollOffset < 100 } }
 
     LaunchedEffect(vm.duplicate) {
@@ -70,7 +70,7 @@ fun PodcastPreviewView(
         onOpenPodcast(vm.duplicate!!)
     }
 
-    DynamicMaterialExpressiveTheme(
+    ArtworkTheme(
         seedColor = vm.seedColor ?: MaterialTheme.colorScheme.primary,
         animate = true
     ) {
@@ -92,10 +92,7 @@ fun PodcastPreviewView(
                                             onBack()
                                         }
                                     },
-                                    colors = TopAppBarDefaults.topAppBarColors(
-                                        containerColor = Color.Transparent,
-                                        scrolledContainerColor = Color.Transparent
-                                    ),
+                                    colors = header.topBarColors(),
                                     title = { }
                                 )
                             },
@@ -123,6 +120,7 @@ fun PodcastPreviewView(
                                 overscrollEffect = null
                             ) {
                                 podcastHeader(
+                                    state = header,
                                     imageUrl = podcast.imageUrl,
                                     title = podcast.title,
                                     author = podcast.author,
@@ -167,9 +165,7 @@ fun PodcastPreviewView(
                             modifier = Modifier.fillMaxSize(),
                             title = stringResource(R.string.layout_error_title),
                             body = state.reason,
-                            icon = Icons.Rounded.NewReleases.painter(),
-                            iconShape = statusShape,
-                            animateIcon = true
+                            icon = Icons.Rounded.NewReleases.painter()
                         )
                     }
                 }

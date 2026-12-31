@@ -44,6 +44,8 @@ fun artworkScheme(seed: Color, base: ColorScheme): ColorScheme = when(base.isDar
     )
 }
 
+fun artworkSeed(seedColor: Int?): Color? = seedColor?.takeUnless { it == 0 || it == -1 }?.let(::Color)
+
 /**
  * The app colors with the accents of an artwork. A podcast has the seed 0 or -1 until its artwork is analyzed.
  */
@@ -53,8 +55,7 @@ fun rememberArtworkScheme(seedColor: Int?): ColorScheme {
     val base = MaterialTheme.colorScheme
 
     return remember(enabled, seedColor, base) {
-        if(!enabled || seedColor == null || seedColor == 0 || seedColor == -1) base
-        else artworkScheme(Color(seedColor), base)
+        artworkSeed(seedColor)?.takeIf { enabled }?.let { artworkScheme(it, base) } ?: base
     }
 }
 

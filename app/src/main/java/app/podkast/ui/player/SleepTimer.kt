@@ -17,6 +17,7 @@ import app.kit.ui.SheetAction
 import app.kit.ui.TimeDialog
 import app.podkast.R
 import app.podkast.background.SLEEP_AT_END_OF_EPISODE
+import app.podkast.ui.component.layout.OverPage
 import app.podkast.ui.component.layout.painter
 import app.podkast.ui.component.media.MediaPlayerViewModel
 import kotlinx.coroutines.delay
@@ -30,29 +31,31 @@ internal fun minutesUntil(trigger: Long, now: Long): Int =
 
 @Composable
 internal fun SleepTimerSheet(vm: MediaPlayerViewModel, onPickTime: () -> Unit, onDismiss: () -> Unit) {
-    ActionSheet(
-        title = stringResource(R.string.common_sleep_timer),
-        icon = Icons.Rounded.Bedtime.painter(),
-        actions = SleepMinutes.map { minutes ->
-            SheetAction(stringResource(R.string.template_min, minutes), Icons.Rounded.Timer.painter()) {
-                vm.setSleepTimer(System.currentTimeMillis() + minutes * 60_000L)
-            }
-        } + listOfNotNull(
-            SheetAction(stringResource(R.string.sleep_timer_end_of_episode), Icons.Rounded.LastPage.painter()) {
-                vm.setSleepTimer(SLEEP_AT_END_OF_EPISODE)
-            },
-            SheetAction(
-                stringResource(R.string.common_sleep_timer_stop_at),
-                Icons.Rounded.Alarm.painter(),
-                onClick = onPickTime
+    OverPage {
+        ActionSheet(
+            title = stringResource(R.string.common_sleep_timer),
+            icon = Icons.Rounded.Bedtime.painter(),
+            actions = SleepMinutes.map { minutes ->
+                SheetAction(stringResource(R.string.template_min, minutes), Icons.Rounded.Timer.painter()) {
+                    vm.setSleepTimer(System.currentTimeMillis() + minutes * 60_000L)
+                }
+            } + listOfNotNull(
+                SheetAction(stringResource(R.string.sleep_timer_end_of_episode), Icons.Rounded.LastPage.painter()) {
+                    vm.setSleepTimer(SLEEP_AT_END_OF_EPISODE)
+                },
+                SheetAction(
+                    stringResource(R.string.common_sleep_timer_stop_at),
+                    Icons.Rounded.Alarm.painter(),
+                    onClick = onPickTime
+                ),
+                if(vm.sleepTimerTrigger != null) SheetAction(
+                    stringResource(R.string.sleep_timer_turn_off),
+                    Icons.Rounded.AlarmOff.painter()
+                ) { vm.setSleepTimer(null) } else null
             ),
-            if(vm.sleepTimerTrigger != null) SheetAction(
-                stringResource(R.string.sleep_timer_turn_off),
-                Icons.Rounded.AlarmOff.painter()
-            ) { vm.setSleepTimer(null) } else null
-        ),
-        onDismiss = onDismiss
-    )
+            onDismiss = onDismiss
+        )
+    }
 }
 
 @Composable

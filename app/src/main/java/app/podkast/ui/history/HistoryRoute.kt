@@ -132,8 +132,7 @@ fun LazyListScope.pagerSection(
             SectionTitle(
                 text = stringResource(label),
                 modifier = Modifier
-                    .padding(12.dp)
-                    .padding(top = 16.dp)
+                    .padding(start = 16.dp, top = 24.dp, end = 16.dp, bottom = 8.dp)
                     .animateItem()
             )
         }

@@ -52,7 +52,12 @@ fun PodcastEpisodeListItem(
         ),
         colors = colors,
         leadingContent = {
-            Cover(bundle.episode.imageUrl, Modifier.size(56.dp))
+            Cover(
+                bundle.episode.imageUrl,
+                Modifier.size(56.dp),
+                elevation = 6.dp,
+                seedColor = bundle.episode.imageSeedColor
+            )
         },
         supportingContent = {
             Text(

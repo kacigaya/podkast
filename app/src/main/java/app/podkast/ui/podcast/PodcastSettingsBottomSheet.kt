@@ -7,6 +7,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import app.podkast.api.db.model.podcast.PodcastModel
+import app.podkast.ui.component.layout.OverPage
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -21,23 +22,25 @@ fun PodcastSettingsBottomSheet(
         skipPartiallyExpanded = true
     )
 
-    ModalBottomSheet(
-        onDismissRequest = {
-            onDismiss()
-        },
+    OverPage {
+        ModalBottomSheet(
+            onDismissRequest = {
+                onDismiss()
+            },
 
-        sheetState = sheetState,
-        contentWindowInsets = { WindowInsets() },
-        dragHandle = null,
-    ) {
-        PodcastSettingsView(
-            podcast = podcast,
-            onBack = {
-                scope.launch {
-                    sheetState.hide()
-                    onDismiss()
+            sheetState = sheetState,
+            contentWindowInsets = { WindowInsets() },
+            dragHandle = null,
+        ) {
+            PodcastSettingsView(
+                podcast = podcast,
+                onBack = {
+                    scope.launch {
+                        sheetState.hide()
+                        onDismiss()
+                    }
                 }
-            }
-        )
+            )
+        }
     }
 }

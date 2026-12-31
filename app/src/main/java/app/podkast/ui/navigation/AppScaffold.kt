@@ -3,6 +3,7 @@ package app.podkast.ui.navigation
 import android.view.accessibility.AccessibilityManager
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -35,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -53,9 +55,12 @@ import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.util.lerp
 import app.podkast.ui.component.layout.LocalFloatingMediaPlayerHeight
+import app.podkast.ui.component.layout.LocalOpenSheets
 import app.podkast.ui.component.media.MediaPlayerViewModel
+import app.podkast.ui.component.motion.stepBack
 import app.podkast.ui.player.MiniPlayerHeight
 import app.podkast.ui.player.PlayerSheet
+import app.podkast.ui.theme.isDark
 import kotlin.math.roundToInt
 
 private val WideWindow = 600.dp
@@ -113,6 +118,11 @@ fun AppScaffold(
         }
     }
 
+    val sheet = animateFloatAsState(if(LocalOpenSheets.current.intValue > 0) 1f else 0f, spatial, label = "sheet")
+    val behindPlayer = { progress.value.coerceIn(0f, 1f) }
+    val behindSheet = { sheet.value.coerceIn(0f, 1f) }
+    val scheme = MaterialTheme.colorScheme
+
     val barHeight =
         if(wide) 0.dp else FloatingToolbarDefaults.ContainerSize + FloatingToolbarDefaults.ScreenOffset
     val barSpace = barHeight + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
@@ -149,20 +159,25 @@ fun AppScaffold(
                         if(wide) Modifier.consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Start))
                         else Modifier
                     )
+                    .background(if(scheme.isDark()) scheme.surfaceContainerLowest else scheme.surfaceDim)
                     .nestedScroll(dockScroll)
             ) {
-                CompositionLocalProvider(
-                    LocalFloatingMediaPlayerHeight provides
-                            (barHeight * (1f - navAway) + playerSpace * (1f - playerAway)).coerceAtLeast(0.dp),
-                    content = content
-                )
+                Box(Modifier.fillMaxSize().stepBack(behindPlayer, behindSheet).background(scheme.surface)) {
+                    CompositionLocalProvider(
+                        LocalFloatingMediaPlayerHeight provides
+                                (barHeight * (1f - navAway) + playerSpace * (1f - playerAway)).coerceAtLeast(0.dp),
+                        content = content
+                    )
+                }
 
                 if(navAway < 1f) BarFade(
                     height = {
                         lerp(barSpace + playerSpace * (1f - playerAway), barSpace + 40.dp, dock.value) * (1f - navAway)
                     },
                     docked = { dock.value.coerceIn(0f, 1f) },
-                    modifier = Modifier.align(Alignment.BottomCenter)
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .graphicsLayer { alpha = 1f - maxOf(behindPlayer(), behindSheet()) }
                 )
 
                 if(playerAway < 1f) Box(

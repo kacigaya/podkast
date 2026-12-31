@@ -5,11 +5,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.MaterialShapes
-import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
@@ -40,10 +36,9 @@ fun PodkastScreen(
 
 @Composable
 fun screenPadding(): PaddingValues {
-    val margin = Space.ScreenMargin
     return PaddingValues(
-        start = margin,
-        end = margin,
+        start = Space.S8,
+        end = Space.S8,
         top = Space.S8,
         bottom = Space.S8 + LocalFloatingMediaPlayerHeight.current
     )
@@ -51,7 +46,3 @@ fun screenPadding(): PaddingValues {
 
 @Composable
 fun ImageVector.painter(): Painter = rememberVectorPainter(this)
-
-val statusShape: Shape
-    @OptIn(ExperimentalMaterial3ExpressiveApi::class)
-    @Composable get() = MaterialShapes.Cookie9Sided.toShape()
