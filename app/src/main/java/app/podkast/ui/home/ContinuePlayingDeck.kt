@@ -2,6 +2,7 @@ package app.podkast.ui.home
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -99,6 +100,7 @@ fun ContinuePlayingDeck(
                                     (size.width + DeckGap.toPx()) * behind()
                             alpha = (3f - behind()).coerceIn(0f, 1f)
                         }
+                        .background(page, shape)
                         .haze(shape, page) { (0.24f * behind()).coerceAtMost(0.7f) }
                         .semantics { contentDescription = "${episode.title}, ${episode.podcastTitle}" }
                         .clickable(interactionSource = null, indication = null, role = Role.Button) {
