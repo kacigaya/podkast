@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -34,11 +33,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
@@ -47,7 +44,7 @@ import androidx.compose.ui.unit.dp
 import app.kit.ui.LoadingPane
 import app.kit.ui.StatusMessage
 import app.podkast.R
-import app.podkast.ui.component.common.ShimmerAsyncImage
+import app.podkast.ui.component.common.Cover
 import app.podkast.ui.component.layout.DoneMessage
 import app.podkast.ui.component.layout.painter
 import app.podkast.ui.component.layout.statusShape
@@ -176,13 +173,10 @@ fun AddPodcastView(
                     Modifier.padding(16.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    ShimmerAsyncImage(
-                        modifier = Modifier
-                            .size(256.dp)
-                            .clip(RoundedCornerShape(16.dp)),
-
+                    Cover(
                         model = state.imageUrl,
-                        contentDescription = null,
+                        modifier = Modifier.size(256.dp),
+                        shape = MaterialTheme.shapes.extraLarge,
 
                         onState = { state ->
                             if(state is AsyncImagePainter.State.Success) {
@@ -194,9 +188,7 @@ fun AddPodcastView(
                                     vm.seedColor = imageBitmap.themeColorOrNull()
                                 }
                             }
-                        },
-
-                        contentScale = ContentScale.Crop
+                        }
                     )
 
                     Spacer(Modifier.height(32.dp))

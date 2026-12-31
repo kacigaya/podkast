@@ -1,10 +1,14 @@
 package app.podkast.ui.discover
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.ui.unit.dp
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
@@ -39,11 +43,10 @@ import app.podkast.ui.component.button.BackButton
 import app.podkast.ui.component.layout.DoneMessage
 import app.podkast.ui.component.layout.painter
 import app.podkast.ui.component.layout.statusShape
-import app.podkast.ui.component.podcast.Backdrop
-import app.podkast.ui.component.podcast.BackdropSize
 import app.podkast.ui.component.podcast.podcastHeader
-import app.podkast.ui.component.podcast.podcastInfo
+import app.podkast.ui.component.podcast.PodcastDetails
 import app.podkast.ui.helper.LocalDatabase
+import app.podkast.ui.helper.htmlText
 import coil3.compose.AsyncImagePainter
 import com.materialkolor.DynamicMaterialExpressiveTheme
 
@@ -113,37 +116,36 @@ fun PodcastPreviewView(
                                         vm.add()
                                     }
                                 )
-                            },
-                            containerColor = MaterialTheme.colorScheme.surfaceContainer
+                            }
                         ) { inset ->
-                            Box {
-                                Backdrop(
+                            LazyColumn(
+                                state = vm.listState,
+                                overscrollEffect = null
+                            ) {
+                                podcastHeader(
                                     imageUrl = podcast.imageUrl,
-                                    height = inset.calculateTopPadding() + BackdropSize
+                                    title = podcast.title,
+                                    author = podcast.author,
+                                    onImageState = { state ->
+                                        if(state is AsyncImagePainter.State.Success) {
+                                            vm.extractSeedColor(state)
+                                        }
+                                    }
                                 )
 
-                                LazyColumn(
-                                    state = vm.listState,
-                                    overscrollEffect = null
-                                ) {
-                                    podcastHeader(
-                                        imageUrl = podcast.imageUrl,
-                                        title = podcast.title,
-                                        author = podcast.author,
-                                        backdropHeight = inset.calculateTopPadding() + BackdropSize,
-                                        onImageState = { state ->
-                                            if(state is AsyncImagePainter.State.Success) {
-                                                vm.extractSeedColor(state)
-                                            }
-                                        }
-                                    )
+                                item {
+                                    Column(
+                                        Modifier.padding(16.dp).padding(bottom = inset.calculateBottomPadding()),
+                                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                                    ) {
+                                        SelectionContainer { Text(htmlText(podcast.description)) }
 
-                                    podcastInfo(
-                                        description = podcast.description,
-                                        link = podcast.link,
-                                        feedUrl = podcast.fetchUrl,
-                                        languageCode = podcast.languageCode
-                                    )
+                                        PodcastDetails(
+                                            link = podcast.link,
+                                            feedUrl = podcast.fetchUrl,
+                                            languageCode = podcast.languageCode
+                                        )
+                                    }
                                 }
                             }
                         }

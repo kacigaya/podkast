@@ -3,6 +3,7 @@ package app.podkast.api.db.dao
 import androidx.paging.PagingSource
 import androidx.room.Dao
 import androidx.room.Query
+import app.podkast.api.db.model.podcast.PodcastModel
 import app.podkast.api.db.model.podcast.PodcastSubscriptionBundle
 import app.podkast.api.db.model.podcast.PodcastSubscriptionModel
 import kotlinx.coroutines.flow.Flow
@@ -14,6 +15,9 @@ interface PodcastSubscriptionDao {
 
     @Query("SELECT * FROM podcastSubscription ORDER BY newEpisodes DESC LIMIT :limit OFFSET :offset")
     suspend fun getByNewEpisodes(limit: Int, offset: Int): List<PodcastSubscriptionBundle>
+
+    @Query("SELECT p.* FROM podcast AS p JOIN podcastSubscription AS s ON s.origin = p.origin")
+    fun allPodcasts(): Flow<List<PodcastModel>>
 
     @Query("SELECT * FROM podcastSubscription WHERE origin=:origin")
     fun get(origin: String): Flow<PodcastSubscriptionModel?>

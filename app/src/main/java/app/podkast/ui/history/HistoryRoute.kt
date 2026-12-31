@@ -5,8 +5,6 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -171,18 +169,12 @@ fun LazyListScope.pagerSection(
                             download = historyElement.download
                         ),
 
-                        overlineText = formatPubDate(
+                        detailText = formatPubDate(
                             LocalContext.current,
                             historyElement.history.timestamp / 1000L
                         ),
-                        descriptionText = historyElement.episode.podcastTitle,
-
                         index = it,
                         count = pager.itemCount,
-
-                        colors = ListItemDefaults.segmentedColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-                        ),
 
                         onClick = {
                             onClickEpisode(historyElement.episode)

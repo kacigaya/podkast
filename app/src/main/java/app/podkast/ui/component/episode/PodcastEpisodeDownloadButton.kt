@@ -9,9 +9,9 @@ import androidx.compose.material.icons.rounded.DownloadDone
 import androidx.compose.material.icons.rounded.DownloadForOffline
 import androidx.compose.material.icons.rounded.Downloading
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalToggleButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
@@ -23,9 +23,7 @@ import app.podkast.R
 import app.podkast.api.db.model.episode.PodcastEpisodeBundle
 import app.podkast.api.db.model.episode.PodcastEpisodeDownloadState
 import app.podkast.manager.DownloadManager
-import app.podkast.ui.component.button.ButtonLabelWithIconInset
 import app.podkast.ui.component.button.StateDisplayingIconToggleButton
-import app.podkast.ui.component.button.StateDisplayingToggleButton
 import app.podkast.ui.helper.LocalDatabase
 import kotlinx.coroutines.launch
 
@@ -46,7 +44,6 @@ private val stateMap = mapOf(
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun PodcastEpisodeDownloadButton(
-    icon: Boolean,
     bundle: PodcastEpisodeBundle
 ) {
     val scope = rememberCoroutineScope()
@@ -91,43 +88,20 @@ fun PodcastEpisodeDownloadButton(
         }
     }
 
-    @Composable
-    fun inner() {
+    StateDisplayingIconToggleButton(
+        state = animateState.value,
+        minimumState = 0f,
+        checked = bundle.download != null,
+        colors = IconButtonDefaults.iconToggleButtonColors(
+            checkedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+            checkedContentColor = MaterialTheme.colorScheme.onSecondaryContainer
+        ),
+        onCheckedChange = { onCheckedChange() }
+    ) {
         AnimatedContent(bundle.download?.state) { state ->
-            val values = stateMap[state ?: -1]
-
-            if(icon) {
-                Icon(
-                    imageVector = values!!.first,
-                    contentDescription = stringResource(values.second)
-                )
-            } else {
-                ButtonLabelWithIconInset(
-                    icon = values!!.first,
-                    label = stringResource(values.second)
-                )
-            }
+            val (icon, label) = stateMap.getValue(state ?: -1)
+            Icon(icon, stringResource(label))
         }
-    }
-
-    if(icon) {
-        StateDisplayingIconToggleButton(
-            state = animateState.value,
-            minimumState = 0f,
-            checked = bundle.download != null,
-            colors = IconButtonDefaults.filledTonalIconToggleButtonColors(),
-            onCheckedChange = { onCheckedChange() },
-            content = { inner() }
-        )
-    } else {
-        StateDisplayingToggleButton(
-            state = animateState.value,
-            minimumState = 0f,
-            checked = bundle.download != null,
-            colors = FilledTonalToggleButtonDefaults.colors(),
-            onCheckedChange = { onCheckedChange() },
-            content = { inner() }
-        )
     }
 
     if(showDownloadManagementBottomSheet.value) DownloadManagementBottomSheet(

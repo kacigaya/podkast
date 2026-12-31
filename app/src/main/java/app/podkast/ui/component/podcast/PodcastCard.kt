@@ -1,26 +1,23 @@
 package app.podkast.ui.component.podcast
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.podkast.api.db.model.podcast.PodcastModel
-import app.podkast.ui.component.common.ShimmerAsyncImage
+import app.podkast.ui.component.common.Cover
 
 @Composable
 fun PodcastCard(
@@ -29,74 +26,30 @@ fun PodcastCard(
     badge: @Composable () -> Unit = { },
     onClick: () -> Unit
 ) {
-    PodcastCard(
-        modifier = modifier,
-        imageUrl = podcast.imageUrl,
-        title = podcast.fetchTitle(),
-        author = podcast.author,
-        badge = badge,
-        onClick = onClick
-    )
-}
+    Box(modifier, contentAlignment = Alignment.TopCenter) {
+        Column(
+            Modifier
+                .clip(MaterialTheme.shapes.largeIncreased)
+                .clickable { onClick() }
+                .padding(8.dp)
+                .width(96.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Box {
+                Cover(podcast.imageUrl, Modifier.size(96.dp), MaterialTheme.shapes.largeIncreased)
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-fun PodcastCard(
-    modifier: Modifier = Modifier,
-    imageUrl: String,
-    title: String,
-    author: String,
-    badge: @Composable () -> Unit = { },
-    onClick: () -> Unit
-) {
-    Box(
-        modifier = modifier,
-        contentAlignment = Alignment.Center
-    ) {
-        Box {
-            Column(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .clickable { onClick() }
-                    .padding(8.dp)
-                    .width(96.dp)
-            ) {
-                ShimmerAsyncImage(
-                    modifier = Modifier
-                        .size(96.dp)
-                        .clip(RoundedCornerShape(8.dp)),
-
-                    model = imageUrl,
-                    contentDescription = null,
-
-                    contentScale = ContentScale.Crop
-                )
-
-                Spacer(Modifier.height(8.dp))
-
-                Text(
-                    text = title,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.titleSmallEmphasized
-                )
-
-                Spacer(Modifier.height(4.dp))
-
-                Text(
-                    text = author,
-                    minLines = 2,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.labelMedium
-                )
+                Box(Modifier.align(Alignment.TopEnd).padding(6.dp)) {
+                    badge()
+                }
             }
 
-            Box(
-                Modifier.align(Alignment.TopEnd)
-            ) {
-                badge()
-            }
+            Text(
+                text = podcast.fetchTitle(),
+                modifier = Modifier.fillMaxWidth(),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.titleSmallEmphasized
+            )
         }
     }
 }

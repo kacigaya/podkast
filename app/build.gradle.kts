@@ -113,10 +113,6 @@ dependencies {
     implementation(libs.androidx.material3.adaptive.navigation3)
     implementation(libs.kotlinx.serialization.core)
 
-    // Misc
-    implementation(libs.compose.shimmer)
-    implementation(libs.haze)
-
     // Adaptive
     implementation(libs.androidx.compose.adaptive)
     implementation(libs.androidx.compose.adaptive.layout)

@@ -23,7 +23,6 @@ enum class MediaMetadataExtra {
     AUDIO_URL,
     IMAGE_SEED_COLOR,
     RESUME_AT,
-    IS_DOWNLOAD,
     SKIP_BEGINNING,
     SKIP_ENDING
 }
@@ -91,7 +90,6 @@ data class PodcastEpisodeModel(
                             putString(MediaMetadataExtra.EPISODE_ID.name, id)
                             putString(MediaMetadataExtra.AUDIO_URL.name, audioUrl)
                             putInt(MediaMetadataExtra.IMAGE_SEED_COLOR.name, imageSeedColor)
-                            putBoolean(MediaMetadataExtra.IS_DOWNLOAD.name, isDownload)
                             if(playState != null) putLong(
                                 MediaMetadataExtra.RESUME_AT.name,
                                 playState.state * 1000L

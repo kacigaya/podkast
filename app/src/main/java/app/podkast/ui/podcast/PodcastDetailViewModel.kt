@@ -83,11 +83,14 @@ class PodcastDetailViewModel(
     val subscription =
         db.podcastSubscriptions().get(podcast.origin)
 
-    var selectedDestination by mutableStateOf(Destinations.EPISODES)
+    val nextEpisode =
+        db.podcastEpisodes().getNextToPlay(podcast.origin)
 
     var isRefreshing by mutableStateOf(false)
 
     val showSettingsBottomSheet = mutableStateOf(false)
+    val showInfo = mutableStateOf(false)
+    val showSaveToList = mutableStateOf(false)
     val showDeleteDialog = mutableStateOf(false)
 
     val lazyListState = LazyListState()

@@ -9,13 +9,22 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.fromHtml
 import app.podkast.R
+import app.podkast.api.db.model.episode.PodcastEpisodeBundle
+import java.text.DecimalFormat
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+
+fun htmlText(html: String): AnnotatedString =
+    AnnotatedString.fromHtml(html.replace("\n", "<br>"))
+
+fun formatSpeed(speed: Float): String = DecimalFormat("0.##").format(speed) + "×"
 
 /* Durations */
 fun formatPlayerTime(
@@ -52,6 +61,14 @@ fun formatEpisodePlayTime(
         true -> context.getString(R.string.format_play_time_left, text)
         false -> text
     }
+}
+
+fun formatPlayState(
+    context: Context,
+    bundle: PodcastEpisodeBundle
+): String = when(bundle.playState?.played) {
+    true -> context.getString(R.string.common_state_played)
+    else -> formatEpisodePlayTime(context, bundle.episode.duration, bundle.playState?.state ?: 0)
 }
 
 fun formatPubDate(

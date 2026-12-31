@@ -5,10 +5,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarBorder
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledIconToggleButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.IconToggleButtonColors
+import androidx.compose.material3.IconToggleButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.rememberCoroutineScope
@@ -22,21 +20,18 @@ import kotlinx.coroutines.launch
 @Composable
 fun ContentFavoriteButton(
     contentId: String,
-    isPodcast: Boolean,
-    colors: IconToggleButtonColors = IconButtonDefaults.filledTonalIconToggleButtonColors()
+    isPodcast: Boolean
 ) {
     val scope = rememberCoroutineScope()
     val db = LocalDatabase.current
 
     val isFavorite = db.listItems().isFavorite(contentId).collectAsState(false)
 
-    FilledIconToggleButton(
+    IconToggleButton(
         checked = isFavorite.value,
         onCheckedChange = {
             scope.launch { db.setFavorite(contentId, isPodcast, !isFavorite.value) }
-        },
-
-        colors = colors
+        }
     ) {
         AnimatedContent(
             targetState = isFavorite.value

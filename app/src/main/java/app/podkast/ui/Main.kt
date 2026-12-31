@@ -1,29 +1,16 @@
 package app.podkast.ui
 
-import android.annotation.SuppressLint
 import android.os.Parcelable
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FloatingToolbarDefaults
-import androidx.compose.material3.FloatingToolbarExitDirection
-import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.VerticalDragHandle
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.layout.AnimatedPane
-import androidx.compose.material3.adaptive.layout.PaneAdaptedValue
 import androidx.compose.material3.adaptive.layout.PaneExpansionAnchor
 import androidx.compose.material3.adaptive.layout.ThreePaneScaffoldPaneScope
 import androidx.compose.material3.adaptive.layout.ThreePaneScaffoldRole
@@ -33,42 +20,32 @@ import androidx.compose.material3.adaptive.navigation.NavigableListDetailPaneSca
 import androidx.compose.material3.adaptive.navigation.ThreePaneScaffoldNavigator
 import androidx.compose.material3.adaptive.navigation.rememberListDetailPaneScaffoldNavigator
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.rememberNavBackStack
-import app.kit.ui.AdaptiveNavigation
-import app.podkast.ui.component.layout.LocalFloatingMediaPlayerHeight
+import app.podkast.ui.component.media.MediaPlayerViewModel
 import app.podkast.ui.helper.LocalDatabase
 import app.podkast.ui.helper.LocalSettingsRepository
+import app.podkast.ui.navigation.AppScaffold
 import app.podkast.ui.navigation.Home
 import app.podkast.ui.navigation.NavBarItems
 import app.podkast.ui.navigation.Navigation
 import app.podkast.ui.navigation.PodkastNavKey
-import app.podkast.ui.player.FloatingMediaPlayer
-import app.podkast.ui.player.FloatingMediaPlayerHeight
-import app.podkast.ui.player.MediaPlayerBottomSheet
 import app.podkast.ui.podcast.PodcastDetailView
 import app.podkast.ui.podcast.PodcastEpisodeDetailView
 import app.podkast.ui.settings.SettingsPane
 import app.podkast.ui.settings.SettingsPaneKey
 import app.podkast.ui.theme.SwitchableDynamicMaterialExpressiveTheme
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.parcelize.Parcelize
 import kotlinx.serialization.Serializable
@@ -100,11 +77,7 @@ val enterSpec = fadeIn(animationSpec = tween(220, delayMillis = 90)) +
 val exitSpec = fadeOut(animationSpec = tween(90))
 
 
-@SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
-@OptIn(
-    ExperimentalMaterial3AdaptiveApi::class, ExperimentalMaterial3ExpressiveApi::class,
-    ExperimentalMaterial3Api::class
-)
+@OptIn(ExperimentalMaterial3AdaptiveApi::class)
 @Composable
 fun Main(
     deepLink: DeepLink?
@@ -112,12 +85,11 @@ fun Main(
     val scope = rememberCoroutineScope()
 
     val db = LocalDatabase.current
-    val vm = viewModel(key = "MAIN") {
-        MainViewModel(
-            db = db,
-            defaultShowMediaPlayerBottomSheet = false
-        )
-    }
+    val vm = viewModel(key = "MAIN") { MainViewModel(db) }
+    val player = viewModel<MediaPlayerViewModel>()
+
+    val disableApplePodcastsApi by LocalSettingsRepository.current.privacy.disableApplePodcastsApi
+        .collectAsState(false)
 
     val backStack = rememberNavBackStack(deepLink?.route ?: Home)
 
@@ -132,194 +104,107 @@ fun Main(
         }
     }
 
+    fun openDetail(key: DetailPaneKey) {
+        scope.launch { listDetailNavigator.navigateTo(ThreePaneScaffoldRole.Primary, key) }
+    }
+
     LaunchedEffect(Unit) {
         if(deepLink?.detailPaneKey != null)
             listDetailNavigator.navigateTo(ThreePaneScaffoldRole.Primary, deepLink.detailPaneKey)
 
         if(deepLink?.showMediaPlayerBottomSheet == true) {
             delay(500)
-            vm.showMediaPlayerBottomSheet.value = true
+            vm.showPlayer.value = true
         }
     }
 
-    val navKey = backStack.last() as? PodkastNavKey
-    val wide = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() } >= 600.dp
-    val showNavBar = wide || navKey?.showNavBar != false
-            && listDetailNavigator.scaffoldValue.primary == PaneAdaptedValue.Hidden
-    val navBarScroll = FloatingToolbarDefaults.exitAlwaysScrollBehavior(FloatingToolbarExitDirection.Bottom)
+    val navKey = backStack.lastOrNull() as? PodkastNavKey
+    val tabs = NavBarItems.entries.filterNot { disableApplePodcastsApi && it == NavBarItems.DISCOVER }
+    val selectedTab = tabs.find { tab -> tab.navKey == backStack.lastOrNull { key -> tabs.any { it.navKey == key } } }
+        ?: NavBarItems.HOME
 
-    LaunchedEffect(showNavBar) {
-        val state = navBarScroll.state
-        val hidden = snapshotFlow { state.offsetLimit }.first { it > -Float.MAX_VALUE }
-
-        animate(state.offset, if(showNavBar) 0f else hidden) { value, _ -> state.offset = value }
-    }
-
-    val disableApplePodcastsApi by LocalSettingsRepository.current.privacy.disableApplePodcastsApi
-        .collectAsState(false)
-
-    val floatingMediaPlayerHeightAnimation = remember { Animatable(0f) }
-
-    AdaptiveNavigation(
-        tabs = NavBarItems.entries
-            .filterNot { disableApplePodcastsApi && it == NavBarItems.DISCOVER }
-            .map { item ->
-                Triple(item, stringResource(item.label)) { Icon(item.icon, null) }
-            },
-        selected = NavBarItems.entries.find { it.navKey == navKey },
-        onSelect = {
-            backStack.add(it.navKey)
+    AppScaffold(
+        player = player,
+        tabs = tabs,
+        selectedTab = selectedTab,
+        page = navKey to listDetailNavigator.currentDestination?.contentKey,
+        showBars = navKey?.showBars != false,
+        open = vm.showPlayer.value,
+        onOpenChange = { vm.showPlayer.value = it },
+        onSelectTab = {
+            backStack.clear()
+            backStack.add(Home)
+            if(it != NavBarItems.HOME) backStack.add(it.navKey)
             listDetailBack()
         },
-        scrollBehavior = navBarScroll
-    ) { navBarPadding ->
-        val navBarHeight by animateDpAsState(
-            if(showNavBar) navBarPadding.calculateBottomPadding() else 0.dp,
-            MaterialTheme.motionScheme.defaultSpatialSpec()
-        )
-
-        Scaffold(
-            floatingActionButton = {
-                FloatingMediaPlayer(
-                    modifier = Modifier.padding(bottom = navBarHeight.coerceAtLeast(0.dp)),
-                    hide = !wide && navKey?.showMediaPlayer == false,
-                    showMediaPlayerBottomSheet = vm.showMediaPlayerBottomSheet.value,
-                    onMediaPlayerShownChange = {
-
-                        scope.launch {
-                            floatingMediaPlayerHeightAnimation.animateTo(
-                                if(it)
-                                    1f
-                                else
-                                    0f
-                            )
-                        }
-                    },
-                    onClick = {
-                        vm.showMediaPlayerBottomSheet.value = true
-                    }
-                )
-            }
-        ) {
-            CompositionLocalProvider(
-                LocalFloatingMediaPlayerHeight provides (FloatingMediaPlayerHeight + 16.dp)
-                        * floatingMediaPlayerHeightAnimation.value + navBarHeight.coerceAtLeast(0.dp)
-            ) {
-                NavigableListDetailPaneScaffold(
-                    defaultBackBehavior = BackNavigationBehavior.PopLatest,
-                    navigator = listDetailNavigator,
-                    listPane = {
-                        AnimatedPane(
-                            enterTransition = enterSpec,
-                            exitTransition = exitSpec
-                        ) {
-                            Navigation(
-                                backStack = backStack,
-
-                                onOpenPane = {
-                                    scope.launch {
-                                        listDetailNavigator.navigateTo(
-                                            pane = ThreePaneScaffoldRole.Primary,
-                                            contentKey = it
-                                        )
-                                    }
-                                },
-                                onClosePane = {
-                                    if(listDetailNavigator.canNavigateBack(BackNavigationBehavior.PopUntilScaffoldValueChange)) {
-                                        scope.launch {
-                                            listDetailNavigator.navigateBack(
-                                                BackNavigationBehavior.PopUntilScaffoldValueChange
-                                            )
-                                        }
-                                    }
-                                },
-
-                                onBack = {
-                                    if(listDetailNavigator.canNavigateBack(BackNavigationBehavior.PopUntilScaffoldValueChange)) {
-                                        listDetailBack()
-                                    } else {
-                                        backStack.removeLastOrNull()
-                                    }
-                                },
-
-                                onClickPodcast = { origin ->
-                                    scope.launch {
-                                        listDetailNavigator.navigateTo(
-                                            pane = ThreePaneScaffoldRole.Primary,
-                                            contentKey = DetailPaneKey.PodcastKey(
-                                                origin = origin
-                                            )
-                                        )
-                                    }
-                                },
-                                onClickEpisode = { episode ->
-                                    scope.launch {
-                                        listDetailNavigator.navigateTo(
-                                            pane = ThreePaneScaffoldRole.Primary,
-                                            contentKey = DetailPaneKey.EpisodeKey(
-                                                episodeOrigin = episode.origin,
-                                                episodeId = episode.id
-                                            )
-                                        )
-                                    }
-                                }
-                            )
-                        }
-                    },
-                    detailPane = {
-                        DetailPane(
-                            vm = vm,
-                            scaffoldNavigator = listDetailNavigator,
-                            backStack = backStack
-                        )
-                    },
-                    paneExpansionState = rememberPaneExpansionState(
-                        keyProvider = listDetailNavigator.scaffoldValue,
-                        anchors = listOf(
-                            PaneExpansionAnchor.Proportion(0f),
-                            PaneExpansionAnchor.Proportion(0.3f),
-                            PaneExpansionAnchor.Proportion(0.5f),
-                            PaneExpansionAnchor.Proportion(0.7f),
-                        )
-                    ),
-                    paneExpansionDragHandle = { state ->
-                        val interactionSource = remember { MutableInteractionSource() }
-                        VerticalDragHandle(
-                            modifier = Modifier.paneExpansionDraggable(
-                                state,
-                                LocalMinimumInteractiveComponentSize.current,
-                                interactionSource
-                            ),
-                            interactionSource = interactionSource
-                        )
-                    }
-                )
-            }
+        onOpenEpisode = { origin, id ->
+            vm.showPlayer.value = false
+            openDetail(DetailPaneKey.EpisodeKey(origin, id))
+        },
+        onOpenPodcast = { origin ->
+            vm.showPlayer.value = false
+            openDetail(DetailPaneKey.PodcastKey(origin))
         }
+    ) {
+        NavigableListDetailPaneScaffold(
+            defaultBackBehavior = BackNavigationBehavior.PopLatest,
+            navigator = listDetailNavigator,
+            listPane = {
+                AnimatedPane(
+                    enterTransition = enterSpec,
+                    exitTransition = exitSpec
+                ) {
+                    Navigation(
+                        backStack = backStack,
 
-        if(vm.showMediaPlayerBottomSheet.value) MediaPlayerBottomSheet(
-            onOpenEpisode = { origin, id ->
-                vm.showMediaPlayerBottomSheet.value = false
+                        onOpenPane = { openDetail(it) },
+                        onClosePane = { listDetailBack() },
 
-                scope.launch {
-                    listDetailNavigator.navigateTo(
-                        pane = ThreePaneScaffoldRole.Primary,
-                        contentKey = DetailPaneKey.EpisodeKey(
-                            episodeOrigin = origin,
-                            episodeId = id
-                        )
+                        onBack = {
+                            if(listDetailNavigator.canNavigateBack(BackNavigationBehavior.PopUntilScaffoldValueChange)) {
+                                listDetailBack()
+                            } else {
+                                backStack.removeLastOrNull()
+                            }
+                        },
+
+                        onClickPodcast = { openDetail(DetailPaneKey.PodcastKey(it)) },
+                        onClickEpisode = { openDetail(DetailPaneKey.EpisodeKey(it.origin, it.id)) }
                     )
                 }
             },
-            onDismiss = { vm.showMediaPlayerBottomSheet.value = false }
+            detailPane = {
+                DetailPane(
+                    vm = vm,
+                    scaffoldNavigator = listDetailNavigator,
+                    backStack = backStack
+                )
+            },
+            paneExpansionState = rememberPaneExpansionState(
+                keyProvider = listDetailNavigator.scaffoldValue,
+                anchors = listOf(
+                    PaneExpansionAnchor.Proportion(0f),
+                    PaneExpansionAnchor.Proportion(0.3f),
+                    PaneExpansionAnchor.Proportion(0.5f),
+                    PaneExpansionAnchor.Proportion(0.7f),
+                )
+            ),
+            paneExpansionDragHandle = { state ->
+                val interactionSource = remember { MutableInteractionSource() }
+                VerticalDragHandle(
+                    modifier = Modifier.paneExpansionDraggable(
+                        state,
+                        LocalMinimumInteractiveComponentSize.current,
+                        interactionSource
+                    ),
+                    interactionSource = interactionSource
+                )
+            }
         )
     }
 }
 
-@OptIn(
-    ExperimentalMaterial3AdaptiveApi::class, ExperimentalMaterial3ExpressiveApi::class,
-    ExperimentalMaterial3Api::class
-)
+@OptIn(ExperimentalMaterial3AdaptiveApi::class)
 @Composable
 private fun ThreePaneScaffoldPaneScope.DetailPane(
     vm: MainViewModel,
@@ -411,6 +296,13 @@ private fun ThreePaneScaffoldPaneScope.DetailPane(
                                     true -> PodcastEpisodeDetailView(
                                         bundle = bundle!!.value!!,
                                         parent = podcast,
+                                        onShowParent = {
+                                            scope.launch {
+                                                scaffoldNavigator.navigateBack(
+                                                    backNavigationBehavior = BackNavigationBehavior.PopLatest
+                                                )
+                                            }
+                                        },
                                         onBack = {
                                             scope.launch {
                                                 scaffoldNavigator.navigateBack(
@@ -445,7 +337,6 @@ private fun ThreePaneScaffoldPaneScope.DetailPane(
                             PodcastEpisodeDetailView(
                                 bundle = bundle,
                                 parent = podcast.value,
-                                showParentLink = true,
                                 onShowParent = {
                                     scope.launch {
                                         scaffoldNavigator.navigateTo(

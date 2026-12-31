@@ -11,7 +11,7 @@ import app.podkast.api.rss.toPodcast
 import app.podkast.api.rss.toPodcastEpisode
 import app.podkast.utils.normalizeOrigin
 
-interface AddPodcastResult {
+sealed interface AddPodcastResult {
     data class Duplicate(val duplicate: PodcastModel) : AddPodcastResult
     data class Created(val podcast: PodcastModel) : AddPodcastResult
 }

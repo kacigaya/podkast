@@ -6,14 +6,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
@@ -24,23 +21,29 @@ import androidx.compose.material3.AppBarWithSearch
 import androidx.compose.material3.ExpandedFullScreenContainedSearchBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.SearchBarState
 import androidx.compose.material3.SearchBarValue
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import app.kit.theme.Space
 import app.kit.ui.StatusMessage
 import app.podkast.R
 import app.podkast.ui.component.common.CommonSearchInputField
 import app.podkast.ui.component.layout.painter
 import app.podkast.ui.component.layout.statusShape
-import app.podkast.ui.component.podcast.PodcastCard
 import app.podkast.ui.helper.LocalDatabase
 import kotlinx.coroutines.launch
 
@@ -97,7 +100,13 @@ fun DiscoverSearch(
             Modifier.fillMaxSize()
         ) {
             SearchContent(
-                vm = vm
+                vm = vm,
+                onOpenSubscribed = {
+                    scope.launch {
+                        searchBarState.animateToCollapsed()
+                        onClickPodcast(it)
+                    }
+                }
             )
         }
     }
@@ -115,8 +124,15 @@ fun DiscoverSearch(
 
 @Composable
 private fun BoxScope.SearchContent(
-    vm: DiscoverSearchViewModel
+    vm: DiscoverSearchViewModel,
+    onOpenSubscribed: (origin: String) -> Unit
 ) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val subscribed by vm.subscriber.subscribed.collectAsState(emptyList())
+    val snackbarHostState = remember { SnackbarHostState() }
+    val failed = stringResource(R.string.layout_error_title)
+
     AnimatedContent(
         targetState = vm.state.value
     ) { state ->
@@ -133,7 +149,7 @@ private fun BoxScope.SearchContent(
             }
 
             is DiscoverSearchState.Loading -> {
-                PodcastGridSkeleton()
+                PodcastListSkeleton()
             }
 
             is DiscoverSearchState.Empty -> {
@@ -148,30 +164,36 @@ private fun BoxScope.SearchContent(
             }
 
             is DiscoverSearchState.Done -> {
-                LazyVerticalGrid(
-                    state = vm.gridState,
-                    columns = GridCells.Adaptive(100.dp),
-                    contentPadding = PaddingValues(16.dp),
-                    horizontalArrangement = Arrangement.SpaceEvenly
+                LazyColumn(
+                    state = vm.listState,
+                    contentPadding = PaddingValues(Space.S16),
+                    verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
                 ) {
-                    items(state.result.size) {
-                        val podcast = state.result[it]
-
-                        PodcastCard(
-                            modifier = Modifier.fillMaxWidth(),
-                            imageUrl = podcast.imageUrl,
-                            title = podcast.title,
-                            author = podcast.author,
-                            onClick = {
-                                vm.podcastPreviewBottomSheetState.show(podcast)
-                            }
+                    itemsIndexed(state.result) { index, item ->
+                        PodcastPreviewRow(
+                            preview = item,
+                            index = index,
+                            count = state.result.size,
+                            pending = item in vm.subscriber.pending,
+                            onOpenSubscribed = subscribed.find(item::isSameAs)?.let { podcast ->
+                                { onOpenSubscribed(podcast.origin) }
+                            },
+                            onSubscribe = {
+                                vm.subscriber.subscribe(context, item) {
+                                    scope.launch { snackbarHostState.showSnackbar(failed) }
+                                }
+                            },
+                            onClick = { vm.podcastPreviewBottomSheetState.show(item) }
                         )
                     }
 
-                    item(
-                        span = { GridItemSpan(maxLineSpan) }
-                    ) {
-                        Spacer(Modifier.height(64.dp))
+                    item {
+                        Box(
+                            Modifier.fillMaxWidth().padding(vertical = Space.S16),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            PoweredByApplePodcastsBadge()
+                        }
                     }
                 }
             }
@@ -189,11 +211,5 @@ private fun BoxScope.SearchContent(
         }
     }
 
-    Box(
-        Modifier
-            .align(Alignment.BottomCenter)
-            .padding(16.dp)
-    ) {
-        PoweredByApplePodcastsBadge()
-    }
+    SnackbarHost(snackbarHostState, Modifier.align(Alignment.BottomCenter))
 }

@@ -4,14 +4,24 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Sort
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.FilterAlt
+import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material3.FilledIconToggleButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconToggleButton
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
@@ -27,7 +37,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import app.kit.theme.Space
 import app.kit.ui.ChoiceMenu
-import app.kit.ui.FilterChips
 import app.kit.ui.MenuChoice
 import app.kit.ui.SearchField
 import app.podkast.R
@@ -58,6 +67,14 @@ class PodcastSearchFilterOrderBarState {
             }
         }
     }
+
+    /** Goes from no filter to "only these", then to "not these", then back to no filter. */
+    fun cycle(item: PodcastEpisodesFilter) {
+        when {
+            filter.remove(item) -> negativeFilter.add(item)
+            !negativeFilter.remove(item) -> filter.add(item)
+        }
+    }
 }
 
 private val filters = listOf(
@@ -84,7 +101,7 @@ fun PodcastSearchFilterOrderBar(
     modifier: Modifier = Modifier,
     state: PodcastSearchFilterOrderBarState
 ) {
-    var showFilters by rememberSaveable { mutableStateOf(false) }
+    var showSearch by rememberSaveable { mutableStateOf(state.searchQuery.value.isNotEmpty()) }
     var showOrder by remember { mutableStateOf(false) }
 
     var query by remember { mutableStateOf(state.searchQuery.value) }
@@ -94,33 +111,49 @@ fun PodcastSearchFilterOrderBar(
         state.searchQuery.value = query
     }
 
-    Column(
-        modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(Space.S8)
-    ) {
+    Column(modifier) {
         Row(
-            horizontalArrangement = Arrangement.spacedBy(Space.S8),
+            Modifier.padding(end = Space.S8),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            SearchField(
-                modifier = Modifier.weight(1f),
-                query = query,
-                onQueryChange = { query = it },
-                label = stringResource(R.string.common_search),
-                icon = Icons.Rounded.Search.painter(),
-                clearLabel = stringResource(R.string.common_action_clear),
-                clearIcon = Icons.Rounded.Close.painter()
-            )
-
-            FilledIconToggleButton(
-                checked = showFilters || state.filter.isNotEmpty() || state.negativeFilter.isNotEmpty(),
-                onCheckedChange = { showFilters = !showFilters }
+            LazyRow(
+                Modifier.weight(1f),
+                contentPadding = PaddingValues(horizontal = Space.S16),
+                horizontalArrangement = Arrangement.spacedBy(Space.S8)
             ) {
-                Icon(Icons.Rounded.FilterAlt, stringResource(R.string.common_filter))
+                items(filters) { (filter, only, not) ->
+                    val excluded = filter in state.negativeFilter
+                    val selected = excluded || filter in state.filter
+
+                    FilterChip(
+                        selected = selected,
+                        onClick = { state.cycle(filter) },
+                        label = { Text(stringResource(if(excluded) not else only)) },
+                        leadingIcon = if(selected) {
+                            {
+                                Icon(
+                                    if(excluded) Icons.Rounded.Remove else Icons.Rounded.Check,
+                                    null,
+                                    Modifier.size(FilterChipDefaults.IconSize)
+                                )
+                            }
+                        } else null
+                    )
+                }
+            }
+
+            IconToggleButton(
+                checked = showSearch,
+                onCheckedChange = {
+                    showSearch = it
+                    if(!it) query = ""
+                }
+            ) {
+                Icon(Icons.Rounded.Search, stringResource(R.string.common_search))
             }
 
             Box {
-                FilledIconToggleButton(
+                IconToggleButton(
                     checked = state.order.value != PodcastEpisodesOrder.DESCENDING || state.orderBy.value != PodcastEpisodesOrderBy.DATE,
                     onCheckedChange = { showOrder = true }
                 ) {
@@ -146,21 +179,15 @@ fun PodcastSearchFilterOrderBar(
             }
         }
 
-        AnimatedVisibility(showFilters) {
-            FilterChips(
-                labels = filters.map { stringResource(it.second) } + filters.map { stringResource(it.third) },
-                selected = filters.indices.filter { filters[it].first in state.filter }.toSet() +
-                        filters.indices.filter { filters[it].first in state.negativeFilter }.map { it + filters.size },
-                onToggle = { index ->
-                    val filter = filters[index % filters.size].first
-                    val (chosen, opposite) = when(index < filters.size) {
-                        true -> state.filter to state.negativeFilter
-                        false -> state.negativeFilter to state.filter
-                    }
-
-                    opposite.remove(filter)
-                    if(!chosen.remove(filter)) chosen.add(filter)
-                }
+        AnimatedVisibility(showSearch) {
+            SearchField(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = Space.S16, vertical = Space.S8),
+                query = query,
+                onQueryChange = { query = it },
+                label = stringResource(R.string.common_search),
+                icon = Icons.Rounded.Search.painter(),
+                clearLabel = stringResource(R.string.common_action_clear),
+                clearIcon = Icons.Rounded.Close.painter()
             )
         }
     }

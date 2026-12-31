@@ -1,19 +1,38 @@
 package app.podkast.ui
 
 import androidx.activity.compose.LocalActivity
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
+import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.media3.common.MediaMetadata
 import app.podkast.AppActivity
 import app.podkast.api.db.model.episode.PodcastEpisodeBundle
 import app.podkast.api.db.model.episode.PodcastEpisodePlayStateModel
@@ -21,7 +40,7 @@ import app.podkast.api.db.model.list.ListModel
 import app.podkast.api.model.PodcastPreviewModel
 import app.podkast.fixtures.ScreenTest
 import app.podkast.ui.component.media.MediaPlayerViewModel
-import app.podkast.ui.component.media.SourceTypeState
+import app.podkast.ui.discover.PodcastPreviewRow
 import app.podkast.ui.discover.PodcastPreviewView
 import app.podkast.ui.history.HistoryRoute
 import app.podkast.ui.home.ContinuePlayingRoute
@@ -32,13 +51,16 @@ import app.podkast.ui.list.ListCreateBottomSheet
 import app.podkast.ui.list.ListEditBottomSheet
 import app.podkast.ui.list.ListEditBottomSheetState
 import app.podkast.ui.list.ListRoute
-import app.podkast.ui.player.MediaPlayerBottomSheet
+import app.podkast.ui.navigation.AppScaffold
+import app.podkast.ui.navigation.NavBarItems
 import app.podkast.ui.podcast.PodcastDetailView
 import app.podkast.ui.podcast.PodcastEpisodeDetailView
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.robolectric.Robolectric
+import org.robolectric.annotation.Config
 
 @OptIn(ExperimentalTestApi::class)
 class PagesTest : ScreenTest() {
@@ -141,15 +163,23 @@ class PagesTest : ScreenTest() {
             }
         }
 
+        waitFor("Play latest")
+        rule.onNodeWithContentDescription("More options").performClick()
+        waitFor("Podcast settings")
+        capture("podcast-menu")
+
         rule.onNodeWithText("Info").performClick()
-        waitFor("News and stories")
+        waitFor("https://example.com/feed")
         capture("podcast-info")
     }
 
     @Test
     fun episodeDetail() {
         val bundle: PodcastEpisodeBundle = runBlocking { db.podcastEpisodes().getSync("episode-0") }
-        check("episode", "Episode number 0") { PodcastEpisodeDetailView(bundle, podcast, onBack = { }) }
+        check("episode", "Episode number 0") { PodcastEpisodeDetailView(bundle, podcast, onShowParent = { }, onBack = { }) }
+
+        rule.onNodeWithText("Details").performScrollTo().performClick()
+        waitFor("https://example.com/0.mp3")
     }
 
     @Test
@@ -166,20 +196,135 @@ class PagesTest : ScreenTest() {
         check("podcast-preview", "Evening Radio") { PodcastPreviewView(preview, onOpenPodcast = { }, onBack = { }) }
     }
 
-    @Test
-    fun player() = check("player", "Downloaded") {
+    private fun showPlayer(playing: Boolean = false) = showPage {
         val vm = viewModel<MediaPlayerViewModel>()
+        var open by remember { mutableStateOf(false) }
+
         remember {
             vm.apply {
                 isPlayerVisible = true
+                isPlaying = playing
+                lastProgressUpdate = System.currentTimeMillis()
                 currentDuration = 1_800_000
                 currentPosition = 600_000
                 speed = 1.5f
-                mediaSourceType = SourceTypeState.Downloaded
-                mediaMetadata = MediaMetadata.Builder().setTitle("Episode number 0").setSubtitle("Morning Radio").build()
-                queue.add("episode-1")
+                currentItem = episode(0).createMediaItem(context)
+                upNext = listOf(episode(1), episode(2)).map { it.createMediaItem(context) }
             }
         }
-        MediaPlayerBottomSheet(onOpenEpisode = { _, _ -> }, onDismiss = { })
+
+        AppScaffold(
+            player = vm,
+            tabs = NavBarItems.entries,
+            selectedTab = NavBarItems.HOME,
+            page = "page",
+            showBars = true,
+            open = open,
+            onOpenChange = { open = it },
+            onSelectTab = { },
+            onOpenEpisode = { _, _ -> },
+            onOpenPodcast = { }
+        ) {
+            LazyColumn(Modifier.fillMaxSize()) {
+                items(60) { Text("Row $it", Modifier.fillMaxWidth().padding(16.dp)) }
+            }
+        }
+    }
+
+    @Test
+    fun playerGrowsFromTheMiniPlayer() {
+        showPlayer()
+        waitFor("Episode number 0")
+        capture("player-mini")
+
+        rule.onNodeWithText("Episode number 0").performClick()
+        waitFor("Queue")
+        capture("player")
+
+        rule.onNodeWithText("Queue").performClick()
+        waitFor("Up next · 2")
+        rule.onNodeWithText("Episode number 1").assertIsDisplayed()
+        capture("player-queue")
+
+        rule.onNodeWithText("Notes").performClick()
+        waitFor("A talk about topic 0")
+        capture("player-notes")
+
+        rule.onNodeWithContentDescription("Close player").performClick()
+        rule.waitUntilDoesNotExist(hasText("Queue"), 10_000)
+    }
+
+    @Test
+    fun playerWhilePlaying() {
+        showPlayer(playing = true)
+        rule.onNodeWithText("Episode number 0").performClick()
+        waitFor("Queue")
+        rule.onNodeWithContentDescription("Pause").assertIsDisplayed()
+        capture("player-playing")
+    }
+
+    @Test
+    fun chartRowSubscribesOrOpensTheSubscribedPodcast() {
+        val preview = PodcastPreviewModel("itunes-lookup:1", "", "Evening Radio", "", "Example Studio", "", "en")
+        val calls = mutableListOf<String>()
+
+        showPage {
+            Column {
+                PodcastPreviewRow(preview, 0, 3, false, null, { calls += "subscribe" }, { calls += "preview" }, true)
+                PodcastPreviewRow(preview, 1, 3, false, { calls += "open" }, { }, { }, true)
+                PodcastPreviewRow(preview, 2, 3, true, null, { }, { }, true)
+            }
+        }
+
+        rule.onNodeWithContentDescription("Subscribe").performClick()
+        rule.onNodeWithContentDescription("Subscribed").performClick()
+        rule.onAllNodesWithText("Evening Radio").onFirst().performClick()
+        capture("discover-rows")
+        assertEquals(listOf("subscribe", "open", "preview"), calls)
+    }
+
+    @Test
+    fun playerSheets() {
+        showPlayer()
+        waitFor("Episode number 0")
+        rule.onNodeWithText("Episode number 0").performClick()
+        waitFor("Queue")
+
+        rule.onNodeWithText("1.5×").performClick()
+        waitFor("1.25×")
+        capture("player-speed")
+        rule.onNodeWithText("Speed").performTouchInput { swipeDown() }
+        rule.waitUntilDoesNotExist(hasText("1.25×"), 10_000)
+
+        rule.onNodeWithContentDescription("Sleep Timer").performClick()
+        waitFor("End of episode")
+        capture("player-sleep")
+
+        rule.onNodeWithText("Stop at a time").performClick()
+        waitFor("Save")
+    }
+
+    @Test
+    @Config(qualifiers = "en-rUS-w891dp-h411dp-land-xhdpi")
+    fun playerInLandscape() {
+        showPlayer()
+        waitFor("Episode number 0")
+        rule.onNodeWithText("Episode number 0").performClick()
+        waitFor("Queue")
+        rule.onNodeWithContentDescription("Play").assertIsDisplayed()
+        capture("player-landscape")
+    }
+
+    @Test
+    fun miniPlayerDocksOnScroll() {
+        showPlayer()
+        waitFor("Row 3")
+
+        rule.onNodeWithText("Row 3").performTouchInput { swipeUp(startY = 0f, endY = -400f) }
+        rule.waitUntilExactlyOneExists(hasContentDescription("Home. Show all tabs"), 10_000)
+        capture("player-docked")
+
+        rule.onNodeWithContentDescription("Home. Show all tabs").performClick()
+        rule.waitUntilExactlyOneExists(hasContentDescription("Library"), 10_000)
     }
 }
