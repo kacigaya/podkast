@@ -78,7 +78,6 @@ fun LibrarySearch(
         state = searchBarState,
         shape = RectangleShape,
         colors = colors,
-        contentPadding = PaddingValues(horizontal = 8.dp),
         inputField = {
             CommonSearchInputField(
                 enabled = searchBarState.currentValue == SearchBarValue.Expanded,

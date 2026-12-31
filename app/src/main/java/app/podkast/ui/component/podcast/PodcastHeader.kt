@@ -56,7 +56,8 @@ private const val COVER_SHARE = 0.38f
 private val SheetCorner = 32.dp
 
 /** Follows the cover of [podcastHeader], so that the top bar above it stays readable. */
-class PodcastHeaderState(val list: LazyListState) {
+class PodcastHeaderState(list: LazyListState) {
+    var list by mutableStateOf(list)
     internal var loaded by mutableStateOf(false)
     internal var end by mutableFloatStateOf(Float.MAX_VALUE)
 

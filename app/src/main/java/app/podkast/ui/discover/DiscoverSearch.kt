@@ -37,7 +37,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.kit.theme.Space
 import app.kit.ui.StatusMessage
@@ -72,7 +71,6 @@ fun DiscoverSearch(
         state = searchBarState,
         shape = RectangleShape,
         colors = colors,
-        contentPadding = PaddingValues(horizontal = 8.dp),
         inputField = {
             CommonSearchInputField(
                 enabled = searchBarState.currentValue == SearchBarValue.Expanded,

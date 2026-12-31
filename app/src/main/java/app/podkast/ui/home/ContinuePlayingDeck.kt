@@ -54,7 +54,7 @@ import kotlinx.coroutines.launch
 import kotlin.math.pow
 
 private val DeckCover = 216.dp
-private val DeckGap = 8.dp
+private val DeckGap = 20.dp
 private const val DECK_SHRINK = 0.82f
 
 /** The started episodes as a deck of covers. The next two stand behind the cover in front, and a swipe moves on. */

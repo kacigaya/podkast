@@ -17,6 +17,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
@@ -40,7 +41,7 @@ fun Cover(
 ) {
     var loaded by remember(model) { mutableStateOf(false) }
     val raised = loaded && elevation > 0.dp
-    val shadow = artworkSeed(seedColor) ?: Color.Black
+    val shadow = artworkSeed(seedColor)?.let { lerp(it, Color.Black, 0.6f) } ?: Color.Black
 
     Box(
         modifier
@@ -49,7 +50,12 @@ fun Cover(
             .then(if(raised) Modifier.border(1.dp, rim, shape) else Modifier),
         contentAlignment = Alignment.Center
     ) {
-        if(!loaded) Icon(painterResource(R.drawable.ic_notification_icon), null, Modifier.fillMaxSize(0.62f))
+        if(!loaded) Icon(
+            painterResource(R.drawable.ic_notification_icon),
+            null,
+            Modifier.fillMaxSize(0.62f),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
+        )
 
         AsyncImage(
             model = model,

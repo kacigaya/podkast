@@ -46,6 +46,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -120,7 +121,8 @@ fun PodcastDetailView(
 
     val emptyListState = rememberLazyListState()
     val listState = if(episodePager.itemCount != 0) vm.lazyListState else emptyListState
-    val header = remember(listState) { PodcastHeaderState(listState) }
+    val header = remember { PodcastHeaderState(listState) }
+    SideEffect { header.list = listState }
     LightStatusIcons(header.onCover)
 
     var showMenu by remember { mutableStateOf(false) }
@@ -179,7 +181,7 @@ fun PodcastDetailView(
         ) { inset ->
             LazyColumn(
                 Modifier.fillMaxSize(),
-                state = header.list,
+                state = listState,
                 contentPadding = PaddingValues(bottom = inset.calculateBottomPadding())
             ) {
                 podcastHeader(
