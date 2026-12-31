@@ -154,8 +154,10 @@ fun LibraryRoute(
                         }
                     )
 
+                    val columns = if(maxWidth < 600.dp) 2 else 4
+
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        tiles.chunked(if(maxWidth < 600.dp) 2 else 4).forEach { row ->
+                        tiles.chunked(columns).forEach { row ->
                             Row(
                                 Modifier.height(IntrinsicSize.Max),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
