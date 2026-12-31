@@ -37,12 +37,13 @@ class DepthTest : ScreenTest() {
     override val covers get() = sampleCovers()
 
     @Before
-    fun start() = runBlocking {
+    fun start(): Unit = runBlocking {
         repeat(3) { db.podcastEpisodePlayStates().set("episode-$it", 600, false, 300L - it) }
         db.podcastSubscriptions().subscribe(podcast.origin)
         db.podcastEpisodes().newAndUpdateNewEpisodesCount(podcast.origin, "episode-0")
         db.listItems().addListItemAndRefreshItemCount(-1, "episode-1", false, 0)
         db.listItems().addListItemAndRefreshItemCount(-1, "episode-2", false, 1)
+        Unit
     }
 
     private fun showApp(mode: ThemeMode = ThemeMode.Light) {
