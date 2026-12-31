@@ -45,8 +45,6 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Constraints
@@ -56,6 +54,7 @@ import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.util.lerp
 import app.podkast.ui.component.layout.LocalFloatingMediaPlayerHeight
 import app.podkast.ui.component.layout.LocalOpenSheets
+import app.podkast.ui.component.layout.isWideWindow
 import app.podkast.ui.component.media.MediaPlayerViewModel
 import app.podkast.ui.component.motion.stepBack
 import app.podkast.ui.player.MiniPlayerHeight
@@ -63,7 +62,6 @@ import app.podkast.ui.player.PlayerSheet
 import app.podkast.ui.theme.isDark
 import kotlin.math.roundToInt
 
-private val WideWindow = 600.dp
 private val MiniPlayerMaxWidth = 560.dp
 private val MiniPlayerMargin = 8.dp
 
@@ -85,7 +83,7 @@ fun AppScaffold(
     onOpenPodcast: (origin: String) -> Unit,
     content: @Composable () -> Unit
 ) {
-    val wide = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() } >= WideWindow
+    val wide = isWideWindow()
     val visible = player.isPlayerVisible && player.currentItem != null
 
     val progress = remember { Animatable(0f) }

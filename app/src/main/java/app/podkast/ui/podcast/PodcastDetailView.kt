@@ -6,12 +6,14 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
@@ -89,6 +91,7 @@ import app.podkast.ui.component.episode.EpisodeMainButton
 import app.podkast.ui.component.layout.FloatingMediaPlayerSpacer
 import app.podkast.ui.component.layout.LocalFloatingMediaPlayerHeight
 import app.podkast.ui.component.layout.OverPage
+import app.podkast.ui.component.layout.isWideWindow
 import app.podkast.ui.component.layout.painter
 import app.podkast.ui.component.podcast.PodcastDetails
 import app.podkast.ui.component.podcast.PodcastHeaderState
@@ -124,7 +127,8 @@ fun PodcastDetailView(
     val listState = if(episodePager.itemCount != 0) vm.lazyListState else emptyListState
     val header = remember { PodcastHeaderState(listState) }
     SideEffect { header.list = listState }
-    LightStatusIcons(header.onCover && !playerOpen)
+    val wide = isWideWindow()
+    LightStatusIcons(header.onCover && !playerOpen && !wide)
 
     var showMenu by remember { mutableStateOf(false) }
 
@@ -137,6 +141,7 @@ fun PodcastDetailView(
         onRefresh = { vm.updatePodcast(activity, podcast) }
     ) {
         Scaffold(
+            modifier = if(wide) Modifier.background(MaterialTheme.colorScheme.surface).statusBarsPadding() else Modifier,
             snackbarHost = {
                 PodkastSnackbarHost(vm.snackbarHostState)
             },

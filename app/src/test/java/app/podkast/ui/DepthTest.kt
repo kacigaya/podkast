@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -15,6 +16,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.unit.Density
 import androidx.core.view.WindowCompat
 import app.kit.theme.ThemeMode
 import app.podkast.AppActivity
@@ -108,13 +110,14 @@ class DepthTest : ScreenTest() {
     }
 
     @Test
-    fun statusIconsAreWhiteOnlyWhileThePlayerIsClosed() {
+    fun statusIconsAreWhiteOnlyWhileTheCoverIsBehindAllOfThem() {
         val activity = Robolectric.buildActivity(AppActivity::class.java).get()
         val bars = WindowCompat.getInsetsController(activity.window, activity.window.decorView)
         bars.isAppearanceLightStatusBars = true
         var playerOpen by mutableStateOf(false)
+        var density by mutableStateOf(Density(3f))
         showPage {
-            CompositionLocalProvider(LocalActivity provides activity) {
+            CompositionLocalProvider(LocalActivity provides activity, LocalDensity provides density) {
                 PodcastDetailView(podcast, playerOpen, onBack = { }, onClickEpisode = { })
             }
         }
@@ -124,6 +127,8 @@ class DepthTest : ScreenTest() {
         rule.runOnIdle { assertEquals(true, bars.isAppearanceLightStatusBars) }
         playerOpen = false
         rule.runOnIdle { assertEquals(false, bars.isAppearanceLightStatusBars) }
+        density = Density(1f)
+        rule.runOnIdle { assertEquals(true, bars.isAppearanceLightStatusBars) }
     }
 
     @Test
