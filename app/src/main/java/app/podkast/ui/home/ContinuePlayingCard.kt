@@ -70,7 +70,6 @@ fun ContinuePlayingCard(
                 Column(Modifier.weight(1f)) {
                     Text(
                         episode.title,
-                        minLines = 2,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         style = MaterialTheme.typography.titleLargeEmphasized
