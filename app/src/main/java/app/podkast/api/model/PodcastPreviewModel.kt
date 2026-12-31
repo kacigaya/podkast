@@ -1,7 +1,7 @@
 package app.podkast.api.model
 
 data class PodcastPreviewModel(
-    var fetchUrl: String,
+    val fetchUrl: String,
     val link: String,
     val title: String,
     val description: String,

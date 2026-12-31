@@ -6,19 +6,16 @@ import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.PlayCircleOutline
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.ToggleButtonColors
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
-import app.podkast.R
 import app.podkast.api.db.model.episode.PodcastEpisodeBundle
 import app.podkast.ui.component.button.ButtonLabelWithIconInset
 import app.podkast.ui.component.button.StateDisplayingToggleButton
 import app.podkast.ui.component.media.MediaPlayerViewModel
-import app.podkast.ui.helper.formatEpisodePlayTime
+import app.podkast.ui.helper.formatPlayState
 
 private enum class ButtonState {
     PLAYING,
@@ -29,10 +26,7 @@ private enum class ButtonState {
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun PodcastEpisodePlayButton(
-    bundle: PodcastEpisodeBundle,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    colors: ToggleButtonColors = ToggleButtonDefaults.colors()
+    bundle: PodcastEpisodeBundle
 ) {
     val context = LocalContext.current
     val vm = viewModel<MediaPlayerViewModel>()
@@ -42,35 +36,24 @@ fun PodcastEpisodePlayButton(
 
     val isCurrentlyEpisode = vm.metadataEpisodeId == episode.id
 
-    val buttonState = when(isCurrentlyEpisode && vm.isPlaying) {
-        true -> ButtonState.PLAYING
-        false -> when(playState!!.played) {
-            true -> ButtonState.PLAYED
-            false -> ButtonState.NOT_PLAYING
-        }
+    val buttonState = when {
+        vm.isPlaying(episode.id) -> ButtonState.PLAYING
+        playState?.played == true -> ButtonState.PLAYED
+        else -> ButtonState.NOT_PLAYING
     }
 
     StateDisplayingToggleButton(
         state = when(buttonState) {
             ButtonState.PLAYED -> 1f
-            else -> playState!!.state / episode.duration.toFloat()
+            else -> (playState?.state ?: 0) / episode.duration.toFloat()
         },
         minimumState = 0.03f,
         checked = isCurrentlyEpisode,
-        onCheckedChange = {
-            if(!isCurrentlyEpisode) {
-                vm.play(context, bundle)
-            } else if(vm.isPlaying) {
-                vm.pause()
-            } else if (vm.canResumeCurrentEpisode) {
-                vm.play()
-            } else {
-                vm.play(context, bundle)
-            }
-        },
-        modifier = modifier,
-        enabled = enabled,
-        colors = colors
+        onCheckedChange = { vm.toggle(context, bundle) },
+        colors = ToggleButtonDefaults.colors(
+            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+            contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+        )
     ) {
         AnimatedContent(buttonState) { state ->
             ButtonLabelWithIconInset(
@@ -79,14 +62,7 @@ fun PodcastEpisodePlayButton(
                     ButtonState.PLAYED -> Icons.Rounded.PlayCircleOutline
                     ButtonState.NOT_PLAYING -> Icons.Rounded.PlayArrow
                 },
-                label = when(state) {
-                    ButtonState.PLAYED -> stringResource(R.string.common_state_played)
-                    else -> formatEpisodePlayTime(
-                        context = context,
-                        duration = episode.duration,
-                        state = playState!!.state
-                    )
-                }
+                label = formatPlayState(context, bundle)
             )
         }
     }

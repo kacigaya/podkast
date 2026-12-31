@@ -42,8 +42,7 @@ import kotlinx.serialization.Serializable
 // Routes
 @Serializable
 open class PodkastNavKey(
-    val showNavBar: Boolean = true,
-    val showMediaPlayer: Boolean = true
+    val showBars: Boolean = true
 ) : NavKey
 
 @Serializable
@@ -54,39 +53,39 @@ data object Discover : PodkastNavKey()
 data object Library : PodkastNavKey()
 
 @Serializable
-data object History : PodkastNavKey(showNavBar = false)
+data object History : PodkastNavKey()
 @Serializable
-data object Downloads : PodkastNavKey(showNavBar = false)
+data object Downloads : PodkastNavKey()
 @Serializable
-data object Subscriptions : PodkastNavKey(showNavBar = false)
+data object Subscriptions : PodkastNavKey()
 @Serializable
-data object ContinuePlaying : PodkastNavKey(showNavBar = false)
+data object ContinuePlaying : PodkastNavKey()
 @Serializable
-data object NewEpisodes : PodkastNavKey(showNavBar = false)
+data object NewEpisodes : PodkastNavKey()
 @Serializable
-data object LocallyAvailable : PodkastNavKey(showNavBar = false)
+data object LocallyAvailable : PodkastNavKey()
 
 @Serializable
-data class List(val listId: Int) : PodkastNavKey(showNavBar = false)
+data class List(val listId: Int) : PodkastNavKey()
 
 @Serializable
-data object AddPodcast : PodkastNavKey(showNavBar = false, showMediaPlayer = false)
+data object AddPodcast : PodkastNavKey(showBars = false)
 @Serializable
-data object Settings : PodkastNavKey(showNavBar = false, showMediaPlayer = false)
+data object Settings : PodkastNavKey(showBars = false)
 @Serializable
-data object About : PodkastNavKey(showNavBar = false, showMediaPlayer = false)
+data object About : PodkastNavKey(showBars = false)
 
 @Serializable
 data class LicenseText(val component: String, val license: String) :
-    PodkastNavKey(showNavBar = false, showMediaPlayer = false)
+    PodkastNavKey(showBars = false)
 
 @Serializable
-data object Licenses : PodkastNavKey(showNavBar = false, showMediaPlayer = false)
+data object Licenses : PodkastNavKey(showBars = false)
 @Serializable
-data object Restore : PodkastNavKey(showNavBar = false, showMediaPlayer = false)
+data object Restore : PodkastNavKey(showBars = false)
 
 @Serializable
-data object OpmlImporting : PodkastNavKey(showNavBar = false, showMediaPlayer = false)
+data object OpmlImporting : PodkastNavKey(showBars = false)
 @Serializable
 data object Unknown : PodkastNavKey()
 
@@ -132,6 +131,7 @@ fun Navigation(
                         onClickSubscriptions = { backStack.add(Subscriptions) },
                         onClickContinuePlaying = { backStack.add(ContinuePlaying) },
                         onClickNewEpisodes = { backStack.add(NewEpisodes) },
+                        onClickDownloads = { backStack.add(Downloads) },
                         onClickLocallyAvailable = { backStack.add(LocallyAvailable) },
 
                         onClickAddPodcast = { backStack.add(AddPodcast) },

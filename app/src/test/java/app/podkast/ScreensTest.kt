@@ -2,8 +2,10 @@ package app.podkast
 
 import android.os.Looper
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
@@ -11,6 +13,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import app.kit.theme.ThemeMode
 import app.podkast.api.db.dao.PodcastEpisodesFilter
@@ -171,18 +174,33 @@ class ScreensTest : ScreenTest() {
     }
 
     @Test
-    fun oppositeFiltersReplaceEachOther() {
+    fun filterGoesFromOnlyToNotToOff() {
         val state = PodcastSearchFilterOrderBarState()
         showPage { PodcastSearchFilterOrderBar(state = state) }
 
-        rule.onNodeWithContentDescription("Filter").performClick()
         rule.onNodeWithText("Played").performClick()
-        capture("filters")
         assertEquals(setOf(PodcastEpisodesFilter.PLAYED), state.filter.toSet())
 
-        rule.onNodeWithText("Not played").performClick()
+        rule.onNodeWithText("Played").performClick()
+        capture("filters")
         assertTrue(state.filter.isEmpty())
         assertEquals(setOf(PodcastEpisodesFilter.PLAYED), state.negativeFilter.toSet())
+
+        rule.onNodeWithText("Not played").performClick()
+        assertTrue(state.filter.isEmpty() && state.negativeFilter.isEmpty())
+    }
+
+    @Test
+    fun closingTheSearchClearsIt() {
+        val state = PodcastSearchFilterOrderBarState()
+        showPage { PodcastSearchFilterOrderBar(state = state) }
+
+        rule.onAllNodesWithContentDescription("Search").onFirst().performClick()
+        rule.onNode(hasSetTextAction()).performTextInput("topic 1")
+        rule.waitUntil(10_000) { state.searchQuery.value == "topic 1" }
+
+        rule.onAllNodesWithContentDescription("Search").onFirst().performClick()
+        rule.waitUntil(10_000) { state.searchQuery.value.isEmpty() }
     }
 
     @Test

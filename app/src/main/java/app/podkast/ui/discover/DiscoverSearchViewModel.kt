@@ -1,6 +1,6 @@
 package app.podkast.ui.discover
 
-import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -28,7 +28,8 @@ class DiscoverSearchViewModel(
     private val applePodcastClient = ApplePodcastClient()
 
     val state = mutableStateOf<DiscoverSearchState>(DiscoverSearchState.Idle())
-    val gridState = LazyGridState(0, 0)
+    val listState = LazyListState()
+    val subscriber = PreviewSubscriber(db, applePodcastClient, viewModelScope)
     val podcastPreviewBottomSheetState = PodcastPreviewBottomSheetState()
 
     fun search(query: String) {

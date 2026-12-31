@@ -3,27 +3,20 @@ package app.podkast.ui.component.media
 import android.content.Context
 import android.os.Bundle
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.media3.common.MediaItem
-import androidx.media3.common.MediaMetadata
-import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionCommand
-import androidx.media3.session.SessionResult
 import app.podkast.api.db.AppDatabase
-import app.podkast.api.db.model.episode.MediaMetadataExtra
 import app.podkast.api.db.model.episode.PodcastEpisodeBundle
 import app.podkast.background.COMMAND_SET_SEEK_BACK_INCREMENT
 import app.podkast.background.COMMAND_SET_SEEK_FORWARD_INCREMENT
@@ -31,17 +24,8 @@ import app.podkast.background.COMMAND_SLEEP_TIMER_GET
 import app.podkast.background.COMMAND_SLEEP_TIMER_SET
 import app.podkast.utils.getEpisodeId
 import app.podkast.utils.getImageSeedColor
-import app.podkast.utils.getOrigin
-import app.podkast.utils.isDownload
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlin.math.roundToInt
-
-interface SourceTypeState {
-    object Unknown : SourceTypeState
-    object Streaming : SourceTypeState
-    object Downloaded : SourceTypeState
-}
 
 class MediaPlayerViewModel : ViewModel() {
 
@@ -52,8 +36,7 @@ class MediaPlayerViewModel : ViewModel() {
     var isPlayerVisible by mutableStateOf(false)
 
     var isPlaying by mutableStateOf(false)
-    var isLoading by mutableStateOf(false)
-    var playbackState by mutableIntStateOf(1)
+    var isBuffering by mutableStateOf(false)
 
     var seekBackIncrement by mutableLongStateOf(10000)
     var seekForwardIncrement by mutableLongStateOf(10000)
@@ -62,75 +45,112 @@ class MediaPlayerViewModel : ViewModel() {
 
     var lastProgressUpdate by mutableLongStateOf(0L)
     var currentDuration by mutableLongStateOf(1L)
-    var currentPosition by mutableLongStateOf(1L)
+    var currentPosition by mutableLongStateOf(0L)
 
-    // unix millis when sleep timer should trigger
+    // unix millis when the sleep timer triggers, or SLEEP_AT_END_OF_EPISODE
     var sleepTimerTrigger by mutableStateOf<Long?>(null)
 
-    var metadataOrigin by mutableStateOf<String?>(null)
-    var metadataEpisodeId by mutableStateOf<String?>(null)
-    var metadataImageSeedColor by mutableStateOf<Int?>(null)
+    var currentItem by mutableStateOf<MediaItem?>(null)
+    var previousItem by mutableStateOf<MediaItem?>(null)
+    var upNext by mutableStateOf(emptyList<MediaItem>())
 
-    var mediaMetadata by mutableStateOf<MediaMetadata?>(null)
+    val metadataEpisodeId: String?
+        get() = currentItem?.getEpisodeId()
 
-    var mediaSourceType by mutableStateOf<SourceTypeState>(SourceTypeState.Unknown)
+    val metadataImageSeedColor: Int?
+        get() = currentItem?.getImageSeedColor()
 
-    val queue = mutableStateListOf<String>()
-    val queueIndex = mutableStateListOf<Int>()
+    fun isPlaying(episodeId: String) = isPlaying && metadataEpisodeId == episodeId
 
-    val canResumeCurrentEpisode: Boolean
-        get() {
-            val mediaItem = mediaController?.currentMediaItem ?: return false
-            return mediaItem.localConfiguration?.uri != null
+    fun isQueued(episodeId: String) = upNext.any { it.getEpisodeId() == episodeId }
+
+    fun toggle(
+        context: Context,
+        bundle: PodcastEpisodeBundle
+    ) {
+        when {
+            metadataEpisodeId != bundle.episode.id -> play(context, bundle)
+            isPlaying -> pause()
+            mediaController?.currentMediaItem?.localConfiguration?.uri != null -> play()
+            else -> play(context, bundle)
         }
+    }
 
     fun play(
         context: Context,
         bundle: PodcastEpisodeBundle
     ) {
-        if(bundle.episode.new) viewModelScope.launch {
-            db.podcastEpisodes().unnewAndUpdateNewEpisodesCount(
-                origin = bundle.episode.origin,
-                episodeId = bundle.episode.id
-            )
-        }
+        viewModelScope.launch { markAsSeen(bundle) }
 
-        val mediaItem = bundle.episode
-            .createMediaItem(context)
-
-        mediaController?.setMediaItem(mediaItem, bundle.playState!!.state * 1000L)
+        mediaController?.setMediaItem(
+            bundle.episode.createMediaItem(context),
+            (bundle.playState?.state ?: 0) * 1000L
+        )
         mediaController?.play()
+    }
+
+    /**
+     * Plays the queue item that is [step] places after the current one. A fresh item makes the service resume where
+     * the listener stopped, because the queued item holds the position from when it was added.
+     */
+    fun skipBy(context: Context, step: Int) {
+        val target = mediaController?.let { it.currentMediaItemIndex + step } ?: return
+        val id = itemAt(target)?.getEpisodeId() ?: return
+
+        viewModelScope.launch {
+            val bundle = db.podcastEpisodes().getSync(id)
+            markAsSeen(bundle)
+
+            if(itemAt(target)?.getEpisodeId() != id) return@launch
+
+            mediaController?.run {
+                pause()
+                replaceMediaItem(
+                    target,
+                    bundle.copy(playState = bundle.playState?.takeUnless { it.played }).createMediaItem(context)
+                )
+                seekToDefaultPosition(target)
+                play()
+            }
+        }
+    }
+
+    private fun itemAt(index: Int): MediaItem? =
+        mediaController?.takeIf { index in 0 until it.mediaItemCount }?.getMediaItemAt(index)
+
+    private suspend fun markAsSeen(bundle: PodcastEpisodeBundle) {
+        if(bundle.episode.new) db.podcastEpisodes().unnewAndUpdateNewEpisodesCount(
+            origin = bundle.episode.origin,
+            episodeId = bundle.episode.id
+        )
     }
 
     fun enqueue(
         context: Context,
         bundle: PodcastEpisodeBundle
     ) {
-        val mediaItem = bundle.createMediaItem(context)
-
-        mediaController?.addMediaItem(mediaItem)
-        syncQueue()
+        mediaController?.addMediaItem(bundle.createMediaItem(context))
     }
 
     fun dequeue(
         episodeId: String
     ) {
-        mediaController?.let { mediaController ->
-            for(index in 0..mediaController.mediaItemCount) {
-                if(index == mediaController.currentMediaItemIndex) continue
+        val index = upNext.indexOfFirst { it.getEpisodeId() == episodeId }
+        if(index >= 0) mediaController?.run { removeMediaItem(currentMediaItemIndex + 1 + index) }
+    }
 
-                val mediaItem = mediaController.getMediaItemAt(index)
-                val mediaItemEpisodeId =
-                    mediaItem.mediaMetadata.extras?.getString(MediaMetadataExtra.EPISODE_ID.name)
+    fun moveInQueue(from: Int, to: Int) {
+        if(from !in upNext.indices || to !in upNext.indices) return
 
-                if(episodeId != mediaItemEpisodeId) continue
-
-                mediaController.removeMediaItem(index)
-                break
-            }
+        upNext = upNext.toMutableList().apply { add(to, removeAt(from)) }
+        mediaController?.run {
+            val first = currentMediaItemIndex + 1
+            moveMediaItem(first + from, first + to)
         }
+    }
 
-        syncQueue()
+    fun clearQueue() {
+        mediaController?.run { removeMediaItems(currentMediaItemIndex + 1, mediaItemCount) }
     }
 
     fun play() {
@@ -157,16 +177,9 @@ class MediaPlayerViewModel : ViewModel() {
         mediaController?.setPlaybackSpeed(speed)
     }
 
-    fun setSleepTimer(sleepTimer: Long?): Boolean {
-        val result = mediaController?.sendCustomCommand(
-            SessionCommand(COMMAND_SLEEP_TIMER_SET, Bundle().apply {
-                putLong("trigger", sleepTimer ?: 0L)
-            }),
-            Bundle()
-        )?.get()
-
+    fun setSleepTimer(sleepTimer: Long?) {
+        send(COMMAND_SLEEP_TIMER_SET, "trigger", sleepTimer ?: 0L)?.get()
         updateSleepTimer()
-        return result?.resultCode == SessionResult.RESULT_SUCCESS
     }
 
     fun updateSleepTimer() {
@@ -175,195 +188,64 @@ class MediaPlayerViewModel : ViewModel() {
             Bundle()
         )?.get()
 
-        this.sleepTimerTrigger = result?.extras?.getLong("trigger", 0L)
-            .takeIf { it != 0L }
+        sleepTimerTrigger = result?.extras?.getLong("trigger", 0L).takeIf { it != 0L }
     }
 
-    fun updateSeekBackIncrement(
-        increment: Long
-    ) {
-        mediaController?.sendCustomCommand(
-            SessionCommand(COMMAND_SET_SEEK_BACK_INCREMENT, Bundle().apply {
-                putLong("increment", increment)
-            }),
-            Bundle()
-        )
+    fun updateSeekBackIncrement(increment: Long) {
+        send(COMMAND_SET_SEEK_BACK_INCREMENT, "increment", increment)
     }
 
-    fun updateSeekForwardIncrement(
-        increment: Long
-    ) {
-        mediaController?.sendCustomCommand(
-            SessionCommand(COMMAND_SET_SEEK_FORWARD_INCREMENT, Bundle().apply {
-                putLong("increment", increment)
-            }),
-            Bundle()
-        )
+    fun updateSeekForwardIncrement(increment: Long) {
+        send(COMMAND_SET_SEEK_FORWARD_INCREMENT, "increment", increment)
     }
+
+    private fun send(command: String, key: String, value: Long) = mediaController?.sendCustomCommand(
+        SessionCommand(command, Bundle().apply { putLong(key, value) }),
+        Bundle()
+    )
 
     @Composable
-    fun getProgressState(): MutableState<Float> {
-        val progressState = remember { mutableFloatStateOf(0f) }
-
-        LaunchedEffect(lastProgressUpdate) {
+    fun rememberPosition(): State<Long> =
+        produceState(currentPosition, lastProgressUpdate, isPlaying, speed, currentDuration) {
             while(true) {
-                val difference = System.currentTimeMillis() - lastProgressUpdate
-                val realCurrentPosition = if(isPlaying) {
-                    currentPosition + (difference * speed)
-                } else {
-                    currentPosition
-                }
+                val elapsed = if(isPlaying) (System.currentTimeMillis() - lastProgressUpdate) * speed else 0f
+                value = (currentPosition + elapsed.toLong()).coerceIn(0L, currentDuration)
 
-                progressState.value = realCurrentPosition.toFloat() / currentDuration
-
+                if(!isPlaying) break
                 delay(100)
             }
         }
 
-        return progressState
+    private fun sync(player: Player) {
+        isPlayerVisible = player.playbackState != Player.STATE_IDLE
+        isPlaying = player.isPlaying
+        isBuffering = player.playbackState == Player.STATE_BUFFERING && player.playWhenReady
+
+        seekBackIncrement = player.seekBackIncrement
+        seekForwardIncrement = player.seekForwardIncrement
+        speed = player.playbackParameters.speed
+
+        currentDuration = player.duration.coerceAtLeast(1L)
+        currentPosition = player.currentPosition
+        lastProgressUpdate = System.currentTimeMillis()
+
+        val index = player.currentMediaItemIndex
+        currentItem = player.currentMediaItem
+        previousItem = if(index > 0) player.getMediaItemAt(index - 1) else null
+        upNext = (index + 1 until player.mediaItemCount).map(player::getMediaItemAt)
     }
 
-    /**
-     * Returns sleep timer state (in minutes)
-     */
-    @Composable
-    fun getSleepTimerState(): MutableState<Int?> {
-        val sleepTimerState = remember { mutableStateOf<Int?>(null) }
-
-        LaunchedEffect(sleepTimerTrigger) {
-            while(true) {
-                sleepTimerState.value = sleepTimerTrigger?.let { unixMillis ->
-                    val diff = unixMillis - System.currentTimeMillis()
-                    ((diff / 1000L) / 60f).roundToInt()
-                }
-
-                delay(1000 * 30)
-            }
-        }
-
-        return sleepTimerState
-    }
-
-    fun syncQueue() {
-        mediaController?.let { mediaController ->
-            queue.clear()
-            queueIndex.clear()
-
-            repeat(mediaController.mediaItemCount) { index ->
-                if(mediaController.currentMediaItemIndex >= index) return@repeat
-
-                val mediaItem = mediaController.getMediaItemAt(index)
-                mediaItem.mediaMetadata.extras?.getString(MediaMetadataExtra.EPISODE_ID.name)
-                    ?.let { episodeId ->
-                        queue.add(episodeId)
-                        queueIndex.add(index)
-                    }
-            }
-        }
-    }
-
-    @Composable
-    fun rememberMediaItemAt(index: Int): MediaItem? {
-        var mediaItem by remember { mutableStateOf<MediaItem?>(null) }
-        LaunchedEffect(queueIndex.toList()) {
-            mediaItem = mediaController?.getMediaItemAt(index)
-        }
-
-        return mediaItem
-    }
-
-    val listener = object : Player.Listener {
-        override fun onIsPlayingChanged(isPlaying: Boolean) {
-            this@MediaPlayerViewModel.isPlaying = isPlaying
-            super.onIsPlayingChanged(isPlaying)
-        }
-
+    private val listener = object : Player.Listener {
         override fun onEvents(player: Player, events: Player.Events) {
-            this@MediaPlayerViewModel.currentDuration = player.duration.coerceAtLeast(1L)
-            this@MediaPlayerViewModel.currentPosition = player.currentPosition
-            this@MediaPlayerViewModel.lastProgressUpdate = System.currentTimeMillis()
-            this@MediaPlayerViewModel.updateSleepTimer()
-            super.onEvents(player, events)
-        }
-
-        override fun onPlaybackParametersChanged(playbackParameters: PlaybackParameters) {
-            this@MediaPlayerViewModel.speed = playbackParameters.speed
-            super.onPlaybackParametersChanged(playbackParameters)
-        }
-
-        override fun onIsLoadingChanged(isLoading: Boolean) {
-            this@MediaPlayerViewModel.isLoading = isLoading
-            super.onIsLoadingChanged(isLoading)
-        }
-
-        override fun onSeekBackIncrementChanged(seekBackIncrementMs: Long) {
-            this@MediaPlayerViewModel.seekBackIncrement = seekBackIncrementMs
-            super.onSeekBackIncrementChanged(seekBackIncrementMs)
-        }
-
-        override fun onSeekForwardIncrementChanged(seekForwardIncrementMs: Long) {
-            this@MediaPlayerViewModel.seekForwardIncrement = seekForwardIncrementMs
-            super.onSeekForwardIncrementChanged(seekForwardIncrementMs)
-        }
-
-        override fun onMediaMetadataChanged(mediaMetadata: MediaMetadata) {
-            this@MediaPlayerViewModel.mediaMetadata = mediaMetadata
-            this@MediaPlayerViewModel.metadataOrigin = mediaMetadata.getOrigin()
-            this@MediaPlayerViewModel.metadataEpisodeId = mediaMetadata.getEpisodeId()
-            this@MediaPlayerViewModel.metadataImageSeedColor = mediaMetadata.getImageSeedColor()
-
-            this@MediaPlayerViewModel.mediaSourceType = when(mediaMetadata.isDownload()) {
-                true -> SourceTypeState.Downloaded
-                false -> SourceTypeState.Streaming
-            }
-
-            syncQueue()
-
-            super.onMediaMetadataChanged(mediaMetadata)
-        }
-
-        override fun onPlaybackStateChanged(playbackState: Int) {
-            this@MediaPlayerViewModel.playbackState = playbackState
-            this@MediaPlayerViewModel.isPlayerVisible = playbackState != Player.STATE_IDLE
-
-            super.onPlaybackStateChanged(playbackState)
+            sync(player)
+            updateSleepTimer()
         }
     }
 
     fun registerMediaController(mediaController: MediaController) {
-        this@MediaPlayerViewModel.mediaController = mediaController
+        this.mediaController = mediaController
 
-        this@MediaPlayerViewModel.isPlaying = mediaController.isPlaying
-
-        this@MediaPlayerViewModel.currentDuration = mediaController.duration.coerceAtLeast(1L)
-        this@MediaPlayerViewModel.currentPosition = mediaController.currentPosition
-        this@MediaPlayerViewModel.lastProgressUpdate = System.currentTimeMillis()
-
-        this@MediaPlayerViewModel.seekBackIncrement = mediaController.seekBackIncrement
-        this@MediaPlayerViewModel.seekForwardIncrement = mediaController.seekForwardIncrement
-
-        this@MediaPlayerViewModel.speed = mediaController.playbackParameters.speed
-
-        this@MediaPlayerViewModel.isLoading = mediaController.isLoading
-
-        this@MediaPlayerViewModel.mediaMetadata = mediaController.mediaMetadata
-        mediaController.currentMediaItem?.let { mediaItem ->
-            this@MediaPlayerViewModel.metadataOrigin = mediaItem.getOrigin()
-            this@MediaPlayerViewModel.metadataEpisodeId = mediaItem.getEpisodeId()
-            this@MediaPlayerViewModel.metadataImageSeedColor = mediaItem.getImageSeedColor()
-
-            this@MediaPlayerViewModel.mediaSourceType = when(mediaItem.isDownload()) {
-                true -> SourceTypeState.Downloaded
-                false -> SourceTypeState.Streaming
-            }
-        }
-
-        this@MediaPlayerViewModel.playbackState = mediaController.playbackState
-        this@MediaPlayerViewModel.isPlayerVisible =
-            mediaController.playbackState != Player.STATE_IDLE
-
-        syncQueue()
-
+        sync(mediaController)
         mediaController.addListener(listener)
     }
 

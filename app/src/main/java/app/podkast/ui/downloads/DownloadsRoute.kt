@@ -43,6 +43,7 @@ import app.podkast.api.db.model.episode.PodcastEpisodeDownloadState
 import app.podkast.api.db.model.episode.PodcastEpisodeModel
 import app.podkast.ui.component.common.BackScaffold
 import app.podkast.ui.component.common.PagedList
+import app.podkast.ui.component.episode.EpisodePlayIconButton
 import app.podkast.ui.component.episode.PodcastEpisodeListItem
 import app.podkast.ui.component.layout.LocalFloatingMediaPlayerHeight
 import app.podkast.ui.component.layout.painter
@@ -120,28 +121,23 @@ fun DownloadsRoute(
                         return@items
                     }
 
+                    val episodeBundle = PodcastEpisodeBundle(bundle.episode, bundle.playState, bundle.download)
+
                     PodcastEpisodeListItem(
                         modifier = Modifier
                             .animateItem()
                             .semantics { this.selected = isSelected },
 
-                        bundle = PodcastEpisodeBundle(
-                            episode = bundle.episode,
-                            playState = bundle.playState,
-                            download = bundle.download
-                        ),
+                        bundle = episodeBundle,
 
-                        descriptionText = bundle.episode.podcastTitle,
+                        detailText = when(bundle.download.state) {
+                            PodcastEpisodeDownloadState.DOWNLOADED.value -> formatFileSize(bundle.download.size)
+                            else -> stringResource(R.string.common_waiting)
+                        },
 
                         trailingContent = {
-                            if(isSelected) {
-                                Icon(Icons.Rounded.CheckCircle, null)
-                            } else if(bundle.download.state == PodcastEpisodeDownloadState.DOWNLOADED.value) {
-                                Text(
-                                    text = formatFileSize(bundle.download.size),
-                                    style = MaterialTheme.typography.bodyMedium
-                                )
-                            }
+                            if(isSelected) Icon(Icons.Rounded.CheckCircle, null)
+                            else EpisodePlayIconButton(episodeBundle)
                         },
 
                         index = it,
@@ -151,7 +147,7 @@ fun DownloadsRoute(
                             true -> ListItemDefaults.segmentedColors(
                                 containerColor = MaterialTheme.colorScheme.secondaryContainer,
                                 contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                                overlineContentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                                supportingContentColor = MaterialTheme.colorScheme.onSecondaryContainer
                             )
 
                             false -> ListItemDefaults.segmentedColors(

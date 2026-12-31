@@ -46,8 +46,8 @@ fun EpisodeActionSheet(
 
     val episode = bundle.episode
     val isPlayed = bundle.playState?.played == true
-    val isPlaying = player.metadataEpisodeId == episode.id && player.isPlaying
-    val isQueued = player.queue.contains(episode.id)
+    val isPlaying = player.isPlaying(episode.id)
+    val isQueued = player.isQueued(episode.id)
     val isFavorite by remember(episode.id) { db.listItems().isFavorite(episode.id) }.collectAsState(false)
 
     ActionSheet(
@@ -59,7 +59,7 @@ fun EpisodeActionSheet(
                 label = stringResource(if(isPlaying) R.string.common_action_pause else R.string.common_action_play),
                 icon = (if(isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow).painter()
             ) {
-                if(isPlaying) player.pause() else player.play(context, bundle)
+                player.toggle(context, bundle)
             },
             SheetAction(
                 label = stringResource(
@@ -71,7 +71,7 @@ fun EpisodeActionSheet(
             }
         ),
         actions = listOfNotNull(
-            if(player.isPlayerVisible) SheetAction(
+            if(player.isPlayerVisible && player.metadataEpisodeId != episode.id) SheetAction(
                 label = stringResource(
                     if(isQueued) R.string.common_action_remove_from_queue else R.string.common_action_add_to_queue
                 ),

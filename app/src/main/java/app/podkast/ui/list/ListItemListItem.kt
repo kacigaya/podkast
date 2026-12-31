@@ -1,8 +1,6 @@
 package app.podkast.ui.list
 
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.ListItemColors
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.runtime.Composable
 import app.podkast.api.db.model.episode.PodcastEpisodeModel
 import app.podkast.api.db.model.list.ListItemModelBundle
@@ -16,16 +14,12 @@ fun ListItemListItem(
     index: Int,
     count: Int,
 
-    colors: ListItemColors = ListItemDefaults.segmentedColors(),
-
     onClickPodcast: (origin: String) -> Unit,
     onClickEpisode: (episode: PodcastEpisodeModel) -> Unit
 ) {
     when(listItem.episode) {
         null -> if(listItem.podcast != null) PodcastListItem(
             podcast = listItem.podcast,
-
-            colors = colors,
 
             index = index,
             count = count,
@@ -36,8 +30,6 @@ fun ListItemListItem(
         else -> PodcastEpisodeListItem(
             bundle = listItem.toPodcastEpisodeBundle(),
             showActions = false,
-
-            colors = colors,
 
             index = index,
             count = count,

@@ -1,15 +1,12 @@
 package app.podkast.ui.component.podcast
 
-import androidx.compose.foundation.layout.offset
 import androidx.compose.material3.Badge
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import app.podkast.api.db.model.podcast.PodcastSubscriptionBundle
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun SubscriptionCard(
     modifier: Modifier = Modifier,
@@ -21,7 +18,8 @@ fun SubscriptionCard(
         podcast = bundle.podcast,
         badge = {
             if(bundle.subscription.newEpisodes > 0) Badge(
-                Modifier.offset((-5).dp, 5.dp)
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary
             ) {
                 Text(
                     text = bundle.subscription.newEpisodes.toString()

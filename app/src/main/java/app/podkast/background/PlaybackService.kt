@@ -38,6 +38,7 @@ import kotlinx.coroutines.withContext
 
 const val COMMAND_SLEEP_TIMER_SET = "app.podkast.COMMAND_SLEEP_TIMER_SET"
 const val COMMAND_SLEEP_TIMER_GET = "app.podkast.COMMAND_SLEEP_TIMER_GET"
+const val SLEEP_AT_END_OF_EPISODE = -1L
 const val COMMAND_CYCLE_SPEED = "app.podkast.COMMAND_CYCLE_SPEED"
 
 const val COMMAND_SET_SEEK_BACK_INCREMENT =
@@ -305,6 +306,11 @@ class PlaybackService : MediaLibraryService() {
                 super.onPlaybackStateChanged(playbackState)
             }
 
+            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                if(reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM) stopSleepTimer()
+                super.onPlayWhenReadyChanged(playWhenReady, reason)
+            }
+
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 updatePlayState()
 
@@ -377,18 +383,23 @@ class PlaybackService : MediaLibraryService() {
         })
     }
 
+    @OptIn(UnstableApi::class)
+    private fun pauseAtEndOfEpisode(enabled: Boolean) {
+        (mediaSession?.player as? ExoPlayer)?.pauseAtEndOfMediaItems = enabled
+    }
+
     fun stopSleepTimer() {
         sleepTimerTrigger = null
-        sleepTimerRunnable.let { sleepTimerHandler.removeCallbacks(it) }
+        sleepTimerHandler.removeCallbacks(sleepTimerRunnable)
+        pauseAtEndOfEpisode(false)
     }
 
     fun startSleepTimer(trigger: Long) {
+        stopSleepTimer()
         sleepTimerTrigger = trigger
 
-        val delay = trigger - System.currentTimeMillis()
-
-        sleepTimerRunnable.let { sleepTimerHandler.removeCallbacks(it) }
-        sleepTimerHandler.postDelayed(sleepTimerRunnable, delay)
+        if(trigger == SLEEP_AT_END_OF_EPISODE) pauseAtEndOfEpisode(true)
+        else sleepTimerHandler.postDelayed(sleepTimerRunnable, trigger - System.currentTimeMillis())
     }
 
     fun syncIfEnabled() {

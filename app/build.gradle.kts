@@ -115,7 +115,6 @@ dependencies {
 
     // Misc
     implementation(libs.compose.shimmer)
-    implementation(libs.haze)
 
     // Adaptive
     implementation(libs.androidx.compose.adaptive)

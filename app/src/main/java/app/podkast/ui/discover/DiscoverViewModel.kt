@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import app.podkast.R
 import app.podkast.api.apple.ApplePodcastClient
 import app.podkast.api.apple.model.Genre
+import app.podkast.api.db.AppDatabase
 import app.podkast.api.model.PodcastPreviewModel
 import kotlinx.coroutines.launch
 
@@ -53,31 +54,26 @@ interface State {
     data class Error(val error: String) : State
 }
 
-class DiscoverViewModel : ViewModel() {
+class DiscoverViewModel(
+    db: AppDatabase
+) : ViewModel() {
 
     val applePodcastClient = ApplePodcastClient()
 
     val previewBottomSheetState = PodcastPreviewBottomSheetState()
+    val subscriber = PreviewSubscriber(db, applePodcastClient, viewModelScope)
 
     val states = mutableStateMapOf<Int, State>()
 
     fun clickPodcastPreview(
         preview: PodcastPreviewModel
     ) {
-        if(preview.fetchUrl.startsWith("itunes-lookup:")) {
-            viewModelScope.launch {
-                try {
-                    preview.fetchUrl = applePodcastClient.lookup.getRssFeedUrl(
-                        id = preview.fetchUrl.replaceFirst("itunes-lookup:", "")
-                    )
-
-                    previewBottomSheetState.show(preview)
-                } catch(e: Exception) {
-                    e.printStackTrace()
-                }
+        viewModelScope.launch {
+            try {
+                previewBottomSheetState.show(subscriber.resolve(preview))
+            } catch(e: Exception) {
+                e.printStackTrace()
             }
-        } else {
-            previewBottomSheetState.show(preview)
         }
     }
 

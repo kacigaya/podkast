@@ -20,10 +20,6 @@ fun MediaMetadata.getImageSeedColor(): Int {
     return extras?.getInt(MediaMetadataExtra.IMAGE_SEED_COLOR.name)!!
 }
 
-fun MediaMetadata.isDownload(): Boolean {
-    return extras?.getBoolean(MediaMetadataExtra.IS_DOWNLOAD.name)!!
-}
-
 fun MediaMetadata.getResumeAt(): Long? {
     return extras?.getLong(MediaMetadataExtra.RESUME_AT.name)?.let {
         when(it) {
@@ -47,10 +43,6 @@ fun MediaItem.getAudioUrl(): String {
 
 fun MediaItem.getImageSeedColor(): Int {
     return mediaMetadata.getImageSeedColor()
-}
-
-fun MediaItem.isDownload(): Boolean {
-    return mediaMetadata.isDownload()
 }
 
 fun MediaItem.getResumeAt(): Long? {

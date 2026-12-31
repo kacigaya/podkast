@@ -10,22 +10,6 @@
     </issue>
 
     <issue
-        id="NonObservableLocale"
-        message="Reading locale in a non-observable way in a composable function">
-        <location
-            file="src/main/java/app/podkast/ui/player/MediaPlayerBottomSheet.kt"
-            line="384"/>
-    </issue>
-
-    <issue
-        id="NonObservableLocale"
-        message="Reading locale in a non-observable way in a composable function">
-        <location
-            file="src/main/java/app/podkast/ui/player/MediaPlayerSpeedBottomSheet.kt"
-            line="45"/>
-    </issue>
-
-    <issue
         id="RestrictedApi"
         message="MediaDescriptionCompat.EXTRA_DOWNLOAD_STATUS can only be accessed from within the same library (androidx.media3:media3-session)">
         <location

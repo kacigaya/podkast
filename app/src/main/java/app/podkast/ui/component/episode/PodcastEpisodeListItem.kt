@@ -1,84 +1,42 @@
 package app.podkast.ui.component.episode
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ListItemColors
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.fromHtml
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.podkast.R
 import app.podkast.api.db.model.episode.PodcastEpisodeBundle
-import app.podkast.ui.component.content.SaveToListBottomSheet
-import app.podkast.ui.helper.formatPubDate
-import coil3.compose.AsyncImage
+import app.podkast.ui.component.common.Cover
+import app.podkast.ui.helper.formatPlayState
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+/** An episode in a list of several podcasts. A long press opens the other actions. */
 @Composable
 fun PodcastEpisodeListItem(
     modifier: Modifier = Modifier,
     bundle: PodcastEpisodeBundle,
-    overlineText: String = formatPubDate(LocalContext.current, bundle.episode.pubDate),
-    titleText: String = bundle.episode.title,
-    descriptionText: String = bundle.episode.description,
-    leadingContent: @Composable (() -> Unit)? = null,
-    supportingContent: @Composable (() -> Unit)? = null,
-    trailingContent: @Composable () -> Unit = { },
+    detailText: String = formatPlayState(LocalContext.current, bundle),
+    trailingContent: @Composable () -> Unit = { EpisodePlayIconButton(bundle) },
     index: Int = 0,
     count: Int = 0,
-    colors: ListItemColors = ListItemDefaults.segmentedColors(),
+    colors: ListItemColors = ListItemDefaults.segmentedColors(
+        containerColor = MaterialTheme.colorScheme.surfaceContainer
+    ),
 
     showActions: Boolean = true,
     onLongClick: (() -> Unit)? = null,
     onClick: () -> Unit
 ) {
-    val scope = rememberCoroutineScope()
-    var showActionSheet by remember { mutableStateOf(false) }
-    var showSaveToList by remember { mutableStateOf(false) }
-
-    if(showActionSheet) EpisodeActionSheet(
-        bundle = bundle,
-        scope = scope,
-        onSaveToList = { showSaveToList = true },
-        onDismiss = { showActionSheet = false }
-    )
-
-    if(showSaveToList) SaveToListBottomSheet(
-        contentId = bundle.episode.id,
-        isPodcast = false
-    ) {
-        showSaveToList = false
-    }
+    val openActions = rememberEpisodeActions(bundle)
 
     SegmentedListItem(
         modifier = if(count == 1)
@@ -86,114 +44,30 @@ fun PodcastEpisodeListItem(
         else
             modifier,
         onClick = onClick,
-        onLongClick = onLongClick ?: { showActionSheet = true }.takeIf { showActions },
+        onLongClick = onLongClick ?: openActions.takeIf { showActions },
         onLongClickLabel = stringResource(R.string.common_more_options),
         shapes = ListItemDefaults.segmentedShapes(
             index = index,
             count = count
         ),
         colors = colors,
-        leadingContent = leadingContent,
-        supportingContent = supportingContent,
-        overlineContent = {
-            Row {
-                AnimatedVisibility(
-                    visible = bundle.episode.new,
-                    enter = fadeIn() + slideInHorizontally { -it },
-                    exit = fadeOut() + slideOutHorizontally { -it }
-                ) {
-                    Text(
-                        modifier = Modifier.padding(end = 8.dp),
-                        text = stringResource(R.string.common_new_uppercase),
-                        style = MaterialTheme.typography.labelSmallEmphasized
-                    )
-                }
-
-                Text(
-                    text = overlineText
-                )
-            }
-        }
+        leadingContent = {
+            Cover(bundle.episode.imageUrl, Modifier.size(56.dp))
+        },
+        supportingContent = {
+            Text(
+                text = "${bundle.episode.podcastTitle} · $detailText",
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        },
+        trailingContent = trailingContent
     ) {
-        Column {
-            Spacer(Modifier.height(8.dp))
-
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                Column(
-                    Modifier.weight(1f)
-                ) {
-                    Text(
-                        text = titleText,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        style = MaterialTheme.typography.titleMediumEmphasized
-                    )
-
-                    Text(
-                        text = AnnotatedString.fromHtml(
-                            htmlString = descriptionText
-                                .replace("\n", "<br>")
-                        ),
-                        maxLines = 3,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    horizontalAlignment = Alignment.End
-                ) {
-                    AsyncImage(
-                        modifier = Modifier
-                            .size(48.dp)
-                            .clip(RoundedCornerShape(16.dp)),
-                        model = bundle.episode.imageUrl,
-                        contentScale = ContentScale.Crop,
-                        contentDescription = stringResource(R.string.common_cover_image)
-                    )
-
-                    trailingContent()
-                }
-            }
-
-            Spacer(Modifier.height(8.dp))
-
-            LazyRow(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                item {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        PodcastEpisodePlayButton(
-                            bundle = bundle
-                        )
-
-                        PodcastEpisodeMarkAsPlayedButton(
-                            bundle = bundle
-                        )
-                    }
-                }
-
-                item {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        PodcastEpisodeDownloadButton(
-                            icon = true,
-                            bundle = bundle
-                        )
-
-                        PodcastEpisodeQueueButton(
-                            bundle = bundle
-                        )
-                    }
-                }
-            }
-        }
+        Text(
+            text = bundle.episode.title,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            style = MaterialTheme.typography.titleMediumEmphasized
+        )
     }
 }

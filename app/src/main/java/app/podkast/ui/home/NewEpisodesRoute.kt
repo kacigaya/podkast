@@ -3,8 +3,6 @@ package app.podkast.ui.home
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -82,14 +80,8 @@ fun NewEpisodesRoute(
                         PodcastEpisodeListItem(
                             bundle = item,
 
-                            descriptionText = item.episode.podcastTitle,
-
                             index = it,
                             count = newEpisodes.itemCount,
-
-                            colors = ListItemDefaults.segmentedColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-                            ),
 
                             onClick = {
                                 onClickEpisode(item.episode)

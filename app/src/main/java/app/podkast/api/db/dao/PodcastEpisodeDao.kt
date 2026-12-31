@@ -113,6 +113,22 @@ interface PodcastEpisodeDao {
     @Query("SELECT * FROM podcastEpisode WHERE id=:id")
     suspend fun getSync(id: String): PodcastEpisodeBundle
 
+    /** The episode that the listener started last, or else the newest one that is not played yet. */
+    @Transaction
+    @Query(
+        """
+        SELECT e.* FROM podcastEpisode AS e
+        LEFT JOIN podcastEpisodePlayState AS p ON e.id = p.episodeId
+        WHERE e.origin = :origin
+        ORDER BY
+            COALESCE(p.played, 0) ASC,
+            CASE WHEN p.state > 0 AND p.played = 0 THEN p.lastUpdate ELSE 0 END DESC,
+            e.pubDate DESC
+        LIMIT 1
+    """
+    )
+    fun getNextToPlay(origin: String): Flow<PodcastEpisodeBundle?>
+
     @Query("SELECT * FROM podcastEpisode WHERE origin=:origin AND audioUrl=:audioUrl")
     suspend fun getSyncByOriginAndAudioUrl(origin: String, audioUrl: String): PodcastEpisodeBundle?
 

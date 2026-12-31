@@ -10,6 +10,8 @@ Podkast: an Android podcast app in Kotlin and Jetpack Compose. It is based on [p
 - The interface uses [kit](https://github.com/kacigaya/kit) (`kit-update`, which includes `kit-ui`). Its README has the API and rules. Use `PodkastScreen` for a settings page, and `ImageVector.painter()` for the icons that kit takes.
 - `PodkastBrand.kt` is generated. Regenerate it: `uv run https://raw.githubusercontent.com/kacigaya/kit/v0.5.0/tools/gen_color_schemes.py "#FFC83D" app/src/main/java/app/podkast/ui/theme/PodkastBrand.kt`.
 - `LocalFloatingMediaPlayerHeight` is the height that the player and the navigation bar cover. Add it to the bottom of each page.
+- `AppScaffold` holds the navigation and the player. The player in `ui/player/` is a port from [muzik](https://github.com/kacigaya/muzik): `SheetMorph` moves each part between the mini player and the full player, so give a new shared part a `morphSlot` in both.
+- Use `Cover` for each artwork, and `rememberArtworkScheme` for colors from an artwork.
 - In-app updates (`App.updates`) need `podkast-<version>.apk` and `SHA256SUMS.txt` in each GitHub release, and a `versionName` such as `0.1.0` or `0.1.0-alpha.1`. Debug builds do not check. Never publish this app on Google Play or F-Droid while it has `kit-update`.
 - Podcast search and charts use the Apple Podcasts API, without a key.
 - Keep `LICENSE` (GPL-3.0) and the podium credit in the README and in the settings.
@@ -24,7 +26,7 @@ Folders are under `app/src/main/java/app/podkast/`. Tests use the same folders.
 - `background/`: the player service, `downloads/`, `feeds/`, `notification/`, and the WorkManager classes in `worker/`.
 - `manager/`: actions that the interface and the background code share.
 - `ui/`: one folder for each feature, with its page, view model and sheets. `component/` has the code that several features use, and it never imports a feature folder.
-- Start a page that has a back button with `BackScaffold`, and a paged list with `PagedList`. A podcast page uses `podcastHeader` and `podcastInfo`.
+- Start a page that has a back button with `BackScaffold`, and a paged list with `PagedList`. A podcast page uses `podcastHeader` and `PodcastDetails`. `PodcastEpisodeListItem` is the episode row for each list, except on the page of a podcast, which has `EpisodeCard`.
 
 Android keeps these names on phones, so do not move or rename them: `AppActivity`, the aliases `.Default` and `.Alias`, `background.PlaybackService`, all classes in `background/worker/`, `ui.DeepLink`, `ui.DetailPaneKey`, all keys in `ui/navigation/`, and the settings keys in `ui/settings/`.
 

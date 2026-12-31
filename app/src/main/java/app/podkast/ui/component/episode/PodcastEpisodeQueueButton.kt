@@ -10,8 +10,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.rounded.PlaylistRemove
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalIconToggleButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconToggleButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalContext
@@ -29,14 +29,14 @@ fun PodcastEpisodeQueueButton(
     val context = LocalContext.current
     val vm = viewModel<MediaPlayerViewModel>()
 
-    val inQueue = vm.queue.contains(bundle.episode.id)
+    val inQueue = vm.isQueued(bundle.episode.id)
 
     AnimatedVisibility(
-        visible = vm.isPlayerVisible,
+        visible = vm.isPlayerVisible && vm.metadataEpisodeId != bundle.episode.id,
         enter = fadeIn() + expandIn(expandFrom = Alignment.Center),
         exit = fadeOut() + shrinkOut(shrinkTowards = Alignment.Center)
     ) {
-        FilledTonalIconToggleButton(
+        IconToggleButton(
             checked = inQueue,
             onCheckedChange = {
                 if(inQueue) {
